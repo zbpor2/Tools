@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zibi Modelling Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: summary bar on top; unassigned-attribute rail on the left; dotted modelling canvas with table cards; edit drawer slides in from the right. Mapping table is the second view. */
+  --bg:#eef1f4; --surface:#ffffff; --surface-2:#f5f7f9; --ink:#16202b; --muted:#5b6876; --line:#d3dae1; --dot:#c6cfd8;
+  --accent:#0d6d79; --accent-ink:#ffffff; --accent-soft:#dcf0f2;
+  --fact:#0d6d79; --dim:#8b4d8f; --undecided:#8b95a1;
+  --ok:#1e8a4b; --ok-soft:#e0f2e7; --logic:#b2760a; --logic-soft:#fbefd6; --nodata:#c13a3a; --nodata-soft:#f8e2e2; --clarify:#2c69cf; --clarify-soft:#e1eafa; --na:#8b95a1; --na-soft:#e8ecf0;
+  --shadow:0 1px 2px rgba(16,24,32,.06),0 6px 16px rgba(16,24,32,.06);
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-display:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f151b; --surface:#17202a; --surface-2:#1c2732; --ink:#e3e9ef; --muted:#98a5b2; --line:#2c3a47; --dot:#2a3743;
+    --accent:#3eb2c1; --accent-ink:#052528; --accent-soft:#13353b;
+    --fact:#3eb2c1; --dim:#c58cc9; --undecided:#7e8a96;
+    --ok:#4cc17d; --ok-soft:#163625; --logic:#e2a73a; --logic-soft:#3a2b10; --nodata:#ee6a6a; --nodata-soft:#3d1b1b; --clarify:#6c9cf0; --clarify-soft:#182849; --na:#7e8a96; --na-soft:#24303b;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.25);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --surface:#17202a; --surface-2:#1c2732; --ink:#e3e9ef; --muted:#98a5b2; --line:#2c3a47; --dot:#2a3743;
+  --accent:#3eb2c1; --accent-ink:#052528; --accent-soft:#13353b;
+  --fact:#3eb2c1; --dim:#c58cc9; --undecided:#7e8a96;
+  --ok:#4cc17d; --ok-soft:#163625; --logic:#e2a73a; --logic-soft:#3a2b10; --nodata:#ee6a6a; --nodata-soft:#3d1b1b; --clarify:#6c9cf0; --clarify-soft:#182849; --na:#7e8a96; --na-soft:#24303b;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-body);display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none !important}
+
+/* ---------- top bar ---------- */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.brand{display:flex;flex-direction:column;gap:1px;min-width:210px}
+.appname{font:600 10.5px/1.3 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+#modelName{font:600 20px/1.2 var(--font-display);border:1px solid transparent;background:transparent;padding:2px 5px;margin-left:-6px;border-radius:5px;width:min(320px,100%)}
+#modelName:hover{border-color:var(--line)}
+#modelName:focus{border-color:var(--accent);outline:none;background:var(--surface)}
+.save{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.save::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--na)}
+.save.ok::before{background:var(--ok)} .save.busy::before{background:var(--logic)} .save.warn::before{background:var(--nodata)}
+.coverage{flex:1 1 300px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.cov-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-size:12px;color:var(--muted)}
+.cov-top .total b{font:600 15px var(--font-body);color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--na-soft);gap:1px}
+.bar.thin{height:5px}
+.seg{min-width:3px}
+.seg.s-available{background:var(--ok)} .seg.s-logic{background:var(--logic)} .seg.s-nodata{background:var(--nodata)} .seg.s-clarify{background:var(--clarify)} .seg.s-unassessed{background:var(--na)}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 10px 2px 3px;font-size:12px;line-height:18px}
+.chip b{font-variant-numeric:tabular-nums;font-weight:600}
+.chip:hover{border-color:var(--muted)}
+.chip.on{border-color:var(--ink);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ink)}
+.chip.clear{padding:2px 10px;color:var(--muted)}
+.views{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex:none}
+.views a{padding:6px 13px;text-decoration:none;color:var(--muted);font-weight:500;font-size:13px}
+.views a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:6px 12px;font-weight:500;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.danger{color:var(--nodata)}
+.btn.confirm,.del.confirm{background:var(--nodata);border-color:var(--nodata);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* status glyph */
+.sg{width:16px;height:16px;border-radius:4px;display:inline-grid;place-items:center;font:600 10px/1 var(--font-mono);color:#fff;background:var(--na);flex:none}
+.s-available .sg,.sg.s-available{background:var(--ok)}
+.s-logic .sg,.sg.s-logic{background:var(--logic)}
+.s-nodata .sg,.sg.s-nodata{background:var(--nodata)}
+.s-clarify .sg,.sg.s-clarify{background:var(--clarify)}
+.s-unassessed .sg,.sg.s-unassessed{background:var(--na)}
+
+.banners{flex:none}
+.banner{padding:8px 16px;font-size:13px;border-bottom:1px solid var(--line);background:var(--logic-soft)}
+.banner.error{background:var(--nodata-soft)}
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.btn.small{padding:3px 10px;font-size:12px}
+
+main{flex:1;min-height:0;display:flex}
+.view{flex:1;min-height:0;min-width:0;display:flex}
+
+/* ---------- inbox ---------- */
+.inbox{width:270px;flex:none;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);min-height:0;transition:background .15s}
+.inbox.over{background:var(--accent-soft)}
+.inbox-h{padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.inbox-h h2{margin:0;font:600 12px/1.3 var(--font-body);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.inbox-h h2 b{font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px}
+.inbox-h p{margin:0;font-size:12px;color:var(--muted)}
+.inp{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 9px;width:100%}
+.inp:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.inbox-list{list-style:none;margin:0;padding:6px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:2px}
+.inb{display:grid;grid-template-columns:16px 1fr auto;gap:2px 8px;align-items:center;padding:6px 8px;border-radius:6px;cursor:grab;font-size:13px;border:1px solid transparent}
+.inb:hover{background:var(--surface-2)}
+.inb.sel{background:var(--accent-soft);border-color:var(--accent)}
+.inb .note{grid-column:2/4;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty-note{padding:14px 10px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* ---------- canvas ---------- */
+.canvas-wrap{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
+.canvas-tools{position:absolute;top:10px;right:16px;z-index:6;display:flex;gap:8px;align-items:center}
+.segctl{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:7px;overflow:hidden;box-shadow:var(--shadow)}
+.segctl button{border:0;background:transparent;padding:5px 11px;font-size:12.5px;font-weight:500;color:var(--muted)}
+.segctl button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.segctl .zl{padding:5px 8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:46px;text-align:center;align-self:center}
+.canvas-scroll{flex:1;overflow:auto;position:relative}
+.sizer{position:relative}
+.canvas{position:absolute;left:0;top:0;transform-origin:0 0;background-image:radial-gradient(var(--dot) 1.1px,transparent 1.3px);background-size:20px 20px}
+.links{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.links .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+.links .rl{font:500 11px var(--font-body);fill:var(--muted)}
+.links .rlbg{fill:var(--bg)}
+.links .cd{font:600 11px var(--font-mono);fill:var(--ink)}
+.card{position:absolute;width:272px;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--undecided);border-radius:8px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.card>*{flex:none}
+.card>.attrs{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.card.sized>.attrs{border-bottom:1px solid var(--line);box-shadow:inset 0 -12px 10px -10px rgba(0,0,0,.35)}
+.rsz{position:absolute;left:0;right:0;bottom:-6px;height:12px;cursor:ns-resize;touch-action:none;z-index:2}
+.rsz::after{content:"";position:absolute;left:50%;top:4px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--muted);opacity:0;transition:opacity .12s}
+.card:hover .rsz::after,.rsz.active::after{opacity:.7}
+.card.sized .rsz::after{opacity:1;background:var(--accent)}
+.more-note{padding:3px 12px 6px;font-size:11.5px;color:var(--muted)}
+.segctl.tick{display:flex;align-items:center;gap:7px;padding:5px 11px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;user-select:none}
+.segctl.tick input{margin:0;accent-color:var(--accent);width:14px;height:14px}
+.segctl.tick:has(input:checked){color:var(--ink)}
+.card.k-fact{border-top-color:var(--fact)} .card.k-dimension{border-top-color:var(--dim)}
+.card.sel{outline:2px solid var(--accent);outline-offset:2px}
+.card.over{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft),var(--shadow)}
+.card-h{padding:8px 10px 9px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid var(--line)}
+.card-h:active{cursor:grabbing}
+.card-t{display:flex;align-items:center;gap:8px}
+.etag{font:600 10px/1.4 var(--font-mono);letter-spacing:.05em;padding:0 5px;border-radius:3px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);flex:none}
+.k-fact .etag,.etag.k-fact{color:var(--fact);border-color:color-mix(in srgb,var(--fact) 40%,transparent)}
+.k-dimension .etag,.etag.k-dimension{color:var(--dim);border-color:color-mix(in srgb,var(--dim) 40%,transparent)}
+.ename{font:600 15.5px/1.2 var(--font-display);flex:1;min-width:0;overflow-wrap:anywhere}
+.ecount{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.grain{font-size:12px;color:var(--muted)}
+.grain.missing{font-style:italic;color:var(--logic)}
+.attrs{list-style:none;margin:0;padding:4px}
+.attr{display:grid;grid-template-columns:16px 1fr auto;column-gap:7px;row-gap:1px;align-items:center;padding:4px 6px;border-radius:5px;cursor:pointer;font-size:13px;border:1px solid transparent}
+.attr:hover{background:var(--surface-2)}
+.attr.sel{background:var(--accent-soft);border-color:var(--accent)}
+.attr.dragging,.inb.dragging{opacity:.4}
+.an{overflow-wrap:anywhere;min-width:0}
+.an i{color:var(--muted)}
+.ak{font:600 10px var(--font-mono);color:var(--muted)}
+.dwh{grid-column:2/4;font:11.5px/1.35 var(--font-mono);color:var(--muted);overflow-wrap:anywhere}
+.dwh.warn{color:var(--logic);font-family:var(--font-body);font-style:italic}
+.ex{margin-left:6px;font:600 9px/1 var(--font-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--clarify);border:1px solid currentColor;border-radius:3px;padding:1px 3px;vertical-align:1px}
+.card-sum{padding:9px 10px 10px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:7px}
+.mini-row{display:flex;flex-wrap:wrap;gap:6px 10px}
+.mini{display:inline-flex;align-items:center;gap:5px;color:var(--ink);font-variant-numeric:tabular-nums;font-size:12.5px}
+.card-empty{padding:8px 12px;font-size:12px;color:var(--muted);font-style:italic}
+.add-attr{display:block;width:calc(100% - 8px);margin:2px 4px 6px;text-align:left;border:1px dashed var(--line);background:transparent;border-radius:5px;padding:4px 8px;color:var(--muted);font-size:12px}
+.add-attr:hover{border-color:var(--accent);color:var(--accent)}
+.canvas-empty{position:absolute;left:60px;top:60px;width:340px;background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.canvas-empty h3{margin:0;font:600 17px var(--font-display)}
+.canvas-empty p{margin:0;color:var(--muted);font-size:13px}
+
+/* ---------- drawer ---------- */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100%;background:var(--surface);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(10,16,22,.12);z-index:20;display:flex;flex-direction:column}
+.drawer-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 12px 16px;border-bottom:1px solid var(--line)}
+.drawer-h h2{margin:0;font:600 12px var(--font-body);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.xbtn{border:0;background:transparent;font-size:20px;line-height:1;padding:4px 8px;border-radius:6px;color:var(--muted)}
+.xbtn:hover{background:var(--surface-2);color:var(--ink)}
+.drawer-b{padding:14px 16px 28px;overflow:auto;display:flex;flex-direction:column;gap:15px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field>label,.lbl{font-size:12px;font-weight:600;color:var(--muted)}
+textarea.inp{min-height:62px;resize:vertical;line-height:1.4}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+.big{font:600 17px var(--font-display)}
+.segbtns{display:flex;flex-wrap:wrap;gap:6px}
+.segbtns button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 10px;display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.segbtns button:hover{border-color:var(--muted)}
+.segbtns button[aria-pressed="true"]{border-color:var(--ink);background:var(--surface-2);font-weight:600}
+.stbtns button[aria-pressed="true"].s-available{border-color:var(--ok);background:var(--ok-soft)}
+.stbtns button[aria-pressed="true"].s-logic{border-color:var(--logic);background:var(--logic-soft)}
+.stbtns button[aria-pressed="true"].s-nodata{border-color:var(--nodata);background:var(--nodata-soft)}
+.stbtns button[aria-pressed="true"].s-clarify{border-color:var(--clarify);background:var(--clarify-soft)}
+.stbtns button[aria-pressed="true"].s-unassessed{border-color:var(--na);background:var(--na-soft)}
+.hint{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.hint.warn{color:var(--logic)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rels{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.rels li{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:6px}
+.rels .rc{font:600 11px var(--font-mono);color:var(--accent);min-width:28px}
+.rels .rlab{color:var(--muted);font-style:italic;flex:1}
+.rels .grow{flex:1}
+.relform{display:grid;grid-template-columns:1fr 74px;gap:6px}
+.relform .full{grid-column:1/3}
+.del{border:1px solid transparent;background:transparent;border-radius:5px;color:var(--muted);padding:2px 7px;font-size:12px}
+.del:hover{border-color:var(--nodata);color:var(--nodata)}
+.statgrid{display:flex;flex-wrap:wrap;gap:6px 12px}
+.divider{height:1px;background:var(--line);margin:2px 0}
+
+/* ---------- mapping view ---------- */
+.map{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px 16px 16px;gap:10px}
+.map-tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.map-tools .inp{width:auto}
+#mapSearch{width:220px}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.map-meta{font-size:12.5px;color:var(--muted);margin-left:auto}
+.table-wrap{flex:1;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1440px}
+th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:8px 8px;border-bottom:1px solid var(--line);z-index:2;white-space:nowrap}
+td{padding:2px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+td input,td select{width:100%;border:1px solid transparent;background:transparent;padding:5px 6px;border-radius:4px;font-size:13px}
+td input:hover,td select:hover{border-color:var(--line)}
+td input:focus,td select:focus{border-color:var(--accent);background:var(--surface);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
+tbody tr.arow td:first-child{box-shadow:inset 3px 0 0 var(--na)}
+tbody tr.arow.s-available td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+tbody tr.arow.s-logic td:first-child{box-shadow:inset 3px 0 0 var(--logic)}
+tbody tr.arow.s-nodata td:first-child{box-shadow:inset 3px 0 0 var(--nodata)}
+tbody tr.arow.s-clarify td:first-child{box-shadow:inset 3px 0 0 var(--clarify)}
+tr.grp td{background:var(--bg);padding:9px 10px 7px;font-size:13px;border-bottom:1px solid var(--line)}
+tr.grp .gname{font:600 14px var(--font-display);margin:0 8px 0 6px}
+tr.grp .ggrain{color:var(--muted);font-size:12px}
+tr.grp .gcount{color:var(--muted);font-size:12px;float:right;font-variant-numeric:tabular-nums}
+.stsel{display:flex;align-items:center;gap:2px;padding-left:4px}
+td.dwhc input{font-family:var(--font-mono);font-size:12.5px}
+td.dwhc input.miss{border-color:color-mix(in srgb,var(--logic) 55%,transparent);border-style:dashed}
+td input::placeholder{color:transparent}
+td input:focus::placeholder{color:var(--muted)}
+.w-txt{min-width:200px}
+.w-ent{width:160px}.w-name{width:220px}.w-kind{width:110px}.w-st{width:150px}.w-dwh{width:250px}.w-req{width:120px}.w-prio{width:100px}.w-del{width:44px}
+
+/* ---------- modal & toast ---------- */
+.modal{position:fixed;inset:0;background:rgba(8,13,18,.48);display:grid;place-items:center;z-index:40;padding:16px}
+.dialog{background:var(--surface);border-radius:12px;width:min(660px,100%);max-height:92vh;overflow:auto;padding:18px 20px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dialog h2{margin:0;font:600 19px var(--font-display);text-wrap:balance}
+.dialog p{margin:0;font-size:13px;color:var(--muted)}
+.dialog code{font-family:var(--font-mono);font-size:12px;background:var(--surface-2);padding:1px 4px;border-radius:3px}
+#pasteText,#exportText,#dbmlText{min-height:220px;font-family:var(--font-mono);font-size:12.5px;white-space:pre}
+.dlg-row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+.dlg-row .field{flex:1 1 180px}
+.dlg-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.preview{font-size:13px;color:var(--ink);margin-right:auto}
+.preview b{font-variant-numeric:tabular-nums}
+.exp-opts{display:flex;flex-direction:column;gap:10px}
+.exp-opt{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.exp-opt div{display:flex;flex-direction:column;gap:2px}
+.exp-opt strong{font-size:14px}
+.exp-opt span{font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:var(--surface);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.ro .ed{display:none !important}
+.keyconfirm{position:fixed;left:50%;top:16%;transform:translate(-50%,-8px);z-index:70;background:var(--surface);color:var(--ink);border:2px solid var(--nodata);box-shadow:0 18px 50px rgba(0,0,0,.28);border-radius:10px;padding:14px 18px;font-size:14px;line-height:1.45;max-width:min(520px,calc(100% - 32px));opacity:0;transition:opacity .12s,transform .12s}
+.keyconfirm.show{opacity:1;transform:translate(-50%,0)}
+.keyconfirm b{color:var(--nodata)}
+.keyconfirm .kc-hint{display:block;margin-top:4px;color:var(--muted);font-size:12.5px}
+kbd{font:600 11.5px var(--font-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface-2)}
+.del-hint{font-size:12px;color:var(--muted);margin-left:10px}
+.src{font:11px/1.35 var(--font-mono);color:var(--muted);overflow-wrap:anywhere;margin-top:-2px}
+.card-filters{display:flex;gap:7px;align-items:flex-start;padding:7px 10px 8px;border-top:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:0 0 7px 7px;color:var(--accent)}
+.card-filters .fi{width:14px;height:14px;flex:none;margin-top:1px;fill:currentColor}
+.card-filters .fl{display:flex;flex-direction:column;gap:2px;font:11.5px/1.35 var(--font-mono);color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.ak.joinkey{color:var(--accent)}
+.links .hit{stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+.links .rel .rlbg,.links .rel text{pointer-events:all;cursor:pointer}
+.links .rel:hover .ln{stroke:var(--ink)}
+.links .rel.sel .ln{stroke:var(--accent);stroke-width:2.5}
+.links .rel.sel .rlbg{stroke:var(--accent);stroke-width:1.5}
+.links .rel.hl .ln{stroke:var(--accent);stroke-width:2.5}
+.links .rel.hl .rlbg{stroke:var(--accent);stroke-width:1.5}
+.links .rel.sel .rk,.links .rel.hl .rk{fill:var(--accent);font-weight:600}
+.attr.hl{background:color-mix(in srgb,var(--accent) 13%,transparent);border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+.attr.hl .an{font-weight:600}
+.links .rk{font:500 10.5px var(--font-mono);fill:var(--ink)}
+.relmid{display:flex;gap:8px;align-items:center}
+.relmid select{flex:1}
+.joins{display:flex;flex-direction:column;gap:6px}
+.jh,.jrow{display:grid;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 28px;gap:6px;align-items:center}
+.jh span{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrow .eq{color:var(--muted);text-align:center;font-family:var(--font-mono)}
+.jrow .inp{padding:5px 7px;min-width:0}
+.inp.miss{border-color:var(--logic);border-style:dashed}
+.relitem{cursor:pointer}
+.relitem:hover{border-color:var(--accent)}
+.rels .grow{min-width:0}
+.rels .rcols{display:block;font:11.5px/1.4 var(--font-mono);color:var(--muted);margin-top:1px;overflow-wrap:anywhere}
+.rels .rcols.none{font-family:var(--font-body);font-style:italic;color:var(--logic)}
+.sqlbox{margin:0;padding:8px 10px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;font:12px/1.45 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+td input.implied::placeholder{color:var(--muted)}
+
+@media (max-width: 760px){
+  body{overflow:auto;display:block;height:auto;min-height:100%}
+  main{display:block}
+  .top{padding:10px 12px;gap:8px}
+  .brand{min-width:0;flex:1 1 100%}
+  #modelName{font-size:18px}
+  .cov-top{font-size:11.5px}
+  .chip{font-size:11.5px;padding:1px 8px 1px 3px}
+  .btn{padding:5px 10px;font-size:12.5px}
+  .views a{padding:5px 11px;font-size:12.5px}
+  #viewDiagram{flex-direction:column}
+  #viewMapping{min-height:80vh}
+  .inbox{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}
+  .canvas-wrap{height:78vh;flex:none}
+  .canvas-tools{top:8px;right:10px}
+  .drawer{top:auto;width:100%;height:86vh;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}
+  .map{padding:10px 12px}
+  #mapSearch{width:100%}
+  .map-meta{margin-left:0}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="appname">Zibi Modelling Tool</span>
+    <input id="modelName" class="ed-input" value="Untitled model" aria-label="Model name" maxlength="80">
+    <span id="saveState" class="save">Loading…</span>
+  </div>
+  <div class="coverage">
+    <div class="cov-top">
+      <span class="total"><b id="totalCount">0</b> attributes</span>
+      <span id="mappedNote"></span>
+    </div>
+    <div id="globalBar"></div>
+    <div class="legend" id="legend" role="group" aria-label="Filter by status"></div>
+  </div>
+  <nav class="views" aria-label="View">
+    <a href="#diagram" aria-current="page">Diagram</a>
+    <a href="#mapping">Mapping table</a>
+  </nav>
+  <div class="actions">
+    <button class="btn" id="btnOpen" type="button">Open</button>
+    <button class="btn" id="btnSave" type="button" title="Save the model file (Ctrl+S)">Save</button>
+    <button class="btn ed" id="btnPaste" type="button">Paste columns</button>
+    <button class="btn ed" id="btnDbmlImport" type="button">Import DBML</button>
+    <button class="btn ed" id="btnAddEntity" type="button">Add table</button>
+    <button class="btn" id="btnExport" type="button">Export</button>
+    <button class="btn danger ed" id="btnExamples" type="button" hidden>Remove examples</button>
+  </div>
+</header>
+<div class="banners" id="banners" aria-live="polite"></div>
+
+<main>
+  <section class="view" id="viewDiagram" aria-label="Diagram">
+    <aside class="inbox" id="inbox" aria-label="Unassigned attributes">
+      <div class="inbox-h">
+        <h2>Unassigned <b id="inboxCount">0</b></h2>
+        <p>Drag onto a table, or click to edit.</p>
+        <input class="inp" id="inboxSearch" type="search" placeholder="Search attributes" aria-label="Search unassigned attributes">
+      </div>
+      <ul class="inbox-list" id="inboxList"></ul>
+    </aside>
+    <div class="canvas-wrap">
+      <div class="canvas-tools">
+        <div class="segctl" role="group" aria-label="Detail level">
+          <button type="button" id="modeOverview" aria-pressed="false">Overview</button>
+          <button type="button" id="modeAttrs" aria-pressed="true">Attributes</button>
+        </div>
+        <label class="segctl tick" for="keysOnly" title="Show only keys and the columns used to join tables"><input type="checkbox" id="keysOnly"> Keys only</label>
+        <div class="segctl" role="group" aria-label="Zoom">
+          <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out (Ctrl −)">−</button>
+          <button type="button" class="zl" id="zoomLabel" title="Reset to 100% (Ctrl 0)" aria-label="Reset zoom">100%</button>
+          <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (Ctrl +)">+</button>
+        </div>
+      </div>
+      <div class="canvas-scroll" id="canvasScroll">
+        <div class="sizer" id="sizer"><div class="canvas" id="canvas"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="viewMapping" aria-label="Mapping table" hidden>
+    <div class="map">
+      <div class="map-tools">
+        <input class="inp" id="mapSearch" type="search" placeholder="Search attributes" aria-label="Search name, DWH column, logic or notes">
+        <select class="inp" id="mapEntity" aria-label="Show table"></select>
+        <label class="chk" for="mapMissing"><input type="checkbox" id="mapMissing"> Available but no DWH column</label>
+        <button class="btn ed" id="mapAdd" type="button">+ Add attribute</button>
+        <span class="map-meta" id="mapMeta"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th class="w-ent">Table</th><th class="w-name">Attribute</th><th class="w-kind">Type</th><th class="w-st">Status</th><th class="w-dwh">DWH source</th><th class="w-txt">Logic</th><th class="w-txt">Notes</th><th class="w-req">Requested by</th><th class="w-prio">Priority</th><th class="w-del"><span class="ed">&nbsp;</span></th>
+          </tr></thead>
+          <tbody id="mapBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside class="drawer" id="drawer" hidden aria-label="Edit">
+  <div class="drawer-h"><h2 id="drawerTitle">Attribute</h2><button class="xbtn" type="button" id="drawerClose" aria-label="Close">×</button></div>
+  <div class="drawer-b" id="drawerBody"></div>
+</aside>
+
+<div class="modal" id="pasteModal" hidden role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+  <div class="dialog">
+    <h2 id="pasteTitle">Paste columns from your list</h2>
+    <p>One attribute per line. Paste straight from Excel: extra columns become notes. With a header row such as <code>Table · Attribute · Type · Status · DWH source · Logic · Notes · Requested by · Priority</code> every column is read by name, so you can paste back a sheet you exported.</p>
+    <textarea class="inp" id="pasteText" spellcheck="false" aria-label="Columns to paste" placeholder="Order date&#10;Customer name&#10;Net amount&#10;Discount&#10;…"></textarea>
+    <div class="dlg-row">
+      <div class="field"><label for="pasteTarget">Add to</label><select class="inp" id="pasteTarget"></select></div>
+      <div class="field"><label for="pasteKind">Type for new rows</label><select class="inp" id="pasteKind"><option value="attribute">Attribute</option><option value="measure">Measure</option><option value="key">Key</option></select></div>
+    </div>
+    <label class="chk" for="pasteUpdate"><input type="checkbox" id="pasteUpdate" checked> Update attributes that already exist (same name in the same table)</label>
+    <div class="dlg-foot">
+      <span class="preview" id="pastePreview">Nothing pasted yet</span>
+      <button class="btn ghost" type="button" data-close="pasteModal">Cancel</button>
+      <button class="btn primary" type="button" id="pasteGo" disabled>Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="exportModal" hidden role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+  <div class="dialog">
+    <h2 id="exportTitle">Export the mapping</h2>
+    <div class="exp-opts">
+      <div class="exp-opt"><div><strong>Download shareable HTML</strong><span>One file with this model inside. Colleagues open it in any browser: no install, no account.</span></div><button class="btn primary" type="button" id="btnShare">Download</button></div>
+      <div class="exp-opt"><div><strong>Download model JSON</strong><span>The file that lives in the repo under model/. Send it back or open a pull request.</span></div><button class="btn" type="button" id="btnJson">Download</button></div>
+      <div class="exp-opt"><div><strong>Copy for Excel</strong><span>Tab-separated, paste into an empty sheet and the columns line up.</span></div><button class="btn" type="button" id="btnCopyTsv">Copy</button></div>
+      <div class="exp-opt" id="csvOpt"><div><strong>Download CSV</strong><span>UTF-8, comma-separated. Good for Power BI or a staging table.</span></div><button class="btn" type="button" id="btnCsv">Download</button></div>
+      <div class="exp-opt"><div><strong>Copy DBML</strong><span>Tables, columns and relations for dbdiagram.io. Status and DWH source go into column notes.</span></div><button class="btn" type="button" id="btnDbml">Copy</button></div>
+    </div>
+    <div id="exportFallback" hidden class="field">
+      <label for="exportText">Copying was blocked. Select all below and copy it yourself.</label>
+      <textarea class="inp" id="exportText" spellcheck="false" readonly></textarea>
+    </div>
+    <div class="dlg-foot"><button class="btn ghost" type="button" data-close="exportModal">Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="dbmlModal" hidden role="dialog" aria-modal="true" aria-labelledby="dbmlTitle">
+  <div class="dialog">
+    <h2 id="dbmlTitle">Import DBML</h2>
+    <p>Paste DBML from dbdiagram.io, ChartDB or this editor's own export, or open a .dbml file. Tables become data objects, columns become attributes and Refs become relations. Notes written by this editor's export bring back type, status, DWH source, logic and grain. Nothing is written to your model file until you Save.</p>
+    <div><button class="btn" id="dbmlFileBtn" type="button">Open .dbml file…</button><input type="file" id="dbmlFile" accept=".dbml,.txt,text/plain" hidden></div>
+    <textarea class="inp" id="dbmlText" spellcheck="false" aria-label="DBML text" placeholder="Table orders {&#10;  order_id varchar [pk]&#10;  order_date date&#10;}&#10;&#10;Table order_lines {&#10;  line_id varchar [pk]&#10;  order_id varchar [ref: > orders.order_id]&#10;}"></textarea>
+    <div class="dlg-row">
+      <div class="field"><label for="dbmlMode">What to do</label><select class="inp" id="dbmlMode"><option value="merge">Add to the current model</option><option value="replace">Replace the current model</option></select></div>
+    </div>
+    <label class="chk" for="dbmlReadable"><input type="checkbox" id="dbmlReadable" checked> Readable names (customer_id becomes Customer ID)</label>
+    <label class="chk" for="dbmlDwh"><input type="checkbox" id="dbmlDwh"> These are DWH tables: mark columns Available and fill DWH source with table.column</label>
+    <div class="dlg-foot">
+      <span class="preview" id="dbmlPreview">Nothing pasted yet</span>
+      <button class="btn ghost" type="button" data-close="dbmlModal">Cancel</button>
+      <button class="btn primary" type="button" id="dbmlGo" disabled>Import</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="keyconfirm" id="keyConfirm" hidden role="alertdialog" aria-live="assertive"></div>
+<input type="file" id="fileInput" accept=".json,application/json" hidden>
+<script type="application/json" id="embedded-model">null</script>
+
+<script>
+'use strict';
+const TEMPLATE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- vocabulary ---------- */
+const STATUSES = [
+  {id:'available',  label:'Available',    glyph:'✓', hint:'Exists in the DWH as is'},
+  {id:'logic',      label:'Needs logic',  glyph:'ƒ', hint:'Can be derived with a calculation or join'},
+  {id:'nodata',     label:'No data',      glyph:'✕', hint:'Not in any source we have'},
+  {id:'clarify',    label:'To clarify',   glyph:'?', hint:'Definition or source still unclear'},
+  {id:'unassessed', label:'Not assessed', glyph:'–', hint:'Nobody has checked it yet'},
+];
+const ST = Object.fromEntries(STATUSES.map(s => [s.id, s]));
+const KINDS = [{id:'key',label:'Key',tag:'KEY'},{id:'attribute',label:'Attribute',tag:''},{id:'measure',label:'Measure',tag:'Σ'}];
+const KD = Object.fromEntries(KINDS.map(k => [k.id, k]));
+const KIND_ORDER = {key:0, attribute:1, measure:2};
+const EKINDS = [{id:'fact',label:'Fact',tag:'FACT'},{id:'dimension',label:'Dimension',tag:'DIM'},{id:'undecided',label:'Undecided',tag:'TBD'}];
+const EK = Object.fromEntries(EKINDS.map(k => [k.id, k]));
+const PRIOS = ['', 'High', 'Medium', 'Low'];
+const CARDS = ['1:N', '1:1', 'N:M'];
+const COLS = ['entities', 'attributes', 'relations'];
+
+function normAttr(d, id) {
+  return { id,
+    entityId: typeof d.entityId === 'string' ? d.entityId : '',
+    name: String(d.name ?? '').slice(0, 300),
+    kind: KD[d.kind] ? d.kind : 'attribute',
+    status: ST[d.status] ? d.status : 'unassessed',
+    dwh: String(d.dwh ?? ''), logic: String(d.logic ?? ''), notes: String(d.notes ?? ''),
+    requestedBy: String(d.requestedBy ?? ''),
+    priority: PRIOS.includes(d.priority) ? d.priority : '',
+    order: Number(d.order) || 0, example: !!d.example };
+}
+function normEntity(d, id) {
+  return { id, name: String(d.name ?? 'Untitled'), kind: EK[d.kind] ? d.kind : 'undecided',
+    grain: String(d.grain ?? ''), description: String(d.description ?? ''),
+    source: String(d.source ?? ''),
+    filters: Array.isArray(d.filters) ? d.filters.map(f => String(f ?? '')).filter(f => f.trim()) : [],
+    x: Number.isFinite(+d.x) ? Math.max(0, +d.x) : 40, y: Number.isFinite(+d.y) ? Math.max(0, +d.y) : 40,
+    h: Number.isFinite(+d.h) && +d.h > 0 ? Math.round(+d.h) : 0,
+    order: Number(d.order) || 0 };
+}
+function normRel(d, id) {
+  return { id, from: String(d.from ?? ''), to: String(d.to ?? ''), card: CARDS.includes(d.card) ? d.card : '1:N', label: String(d.label ?? ''),
+    keys: Array.isArray(d.keys) ? d.keys.filter(k => k && typeof k === 'object').map(k => ({from: String(k.from ?? ''), to: String(k.to ?? '')})).filter(k => k.from || k.to) : [] };
+}
+const NORM = {entities: normEntity, attributes: normAttr, relations: normRel};
+
+/* ---------- state ---------- */
+const S = { entities: new Map(), attributes: new Map(), relations: new Map(), meta: {name: 'Untitled model'} };
+const APP_NAME = 'Zibi Modelling Tool';
+const pageTitle = () => (S.meta.name ? S.meta.name + ' · ' : '') + APP_NAME;
+const UI = { view:'diagram', detail:'attributes', zoom:1, selected:null, statusFilter:new Set(),
+  keysOnly:false, inboxSearch:'', mapSearch:'', mapEntity:'', mapMissing:false, readOnly:false, dbOk:false, loading:true };
+let lastRevealed = '', drag = null, resize = null, dragAttr = null, overZone = null, pendingCanvas = false, pendingMap = false;
+const banners = new Map();
+
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem('som-prefs') || '{}');
+    if (p.detail === 'overview' || p.detail === 'attributes') UI.detail = p.detail;
+    if (typeof p.zoom === 'number' && p.zoom >= 0.3 && p.zoom <= 1.6) UI.zoom = p.zoom;
+    UI.keysOnly = p.keysOnly === true;
+  } catch (e) {}
+}
+function savePrefs() { try { localStorage.setItem('som-prefs', JSON.stringify({detail: UI.detail, zoom: UI.zoom, keysOnly: UI.keysOnly})); } catch (e) {} }
+
+/* ---------- helpers on data ---------- */
+const entList = () => [...S.entities.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+const effEntity = a => S.entities.has(a.entityId) ? a.entityId : '';
+const sortAttrs = (a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.order - b.order;
+const attrsOf = eid => [...S.attributes.values()].filter(a => effEntity(a) === eid).sort(sortAttrs);
+const passStatus = a => UI.statusFilter.size === 0 || UI.statusFilter.has(a.status);
+function countStatuses(list) { const c = {}; for (const a of list) c[a.status] = (c[a.status] || 0) + 1; return c; }
+function barHTML(c, total, thin) {
+  if (!total) return `<div class="bar${thin ? ' thin' : ''}"></div>`;
+  return `<div class="bar${thin ? ' thin' : ''}">` + STATUSES.map(s => c[s.id] ? `<span class="seg s-${s.id}" style="flex:${c[s.id]}" title="${s.label}: ${c[s.id]}"></span>` : '').join('') + '</div>';
+}
+function entityOptions(selected) { return entList().map(e => `<option value="${esc(e.id)}"${e.id === selected ? ' selected' : ''}>${esc(e.name)}</option>`).join(''); }
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+/* A table's source (DATABASE.SCHEMA.TABLE) gives every attribute without its own DWH source an implied column. */
+const implicitDwh = a => { const e = S.entities.get(effEntity(a)); return e && e.source.trim() && a.name.trim() ? e.source.trim() + '.' + a.name.trim() : ''; };
+const effDwh = a => a.dwh.trim() || implicitDwh(a);
+/* Join columns of a relation, resolved to attributes. A side whose attribute is gone or sits in another table is null. */
+function relKeysResolved(r) {
+  return r.keys.map(k => {
+    const fa = S.attributes.get(k.from), ta = S.attributes.get(k.to);
+    return {from: fa && effEntity(fa) === r.from ? fa : null, to: ta && effEntity(ta) === r.to ? ta : null};
+  });
+}
+function cleanKeys(r) {
+  return relKeysResolved(r).map(k => ({from: k.from ? k.from.id : '', to: k.to ? k.to.id : ''})).filter(k => k.from || k.to);
+}
+function relColsText(r) {
+  return relKeysResolved(r).filter(k => k.from || k.to).map(k => {
+    const a = k.from ? k.from.name : '?', b = k.to ? k.to.name : '?';
+    return a.trim().toLowerCase() === b.trim().toLowerCase() ? a : `${a} → ${b}`;
+  }).join(', ');
+}
+function keyRoles() {
+  const m = new Map(), add = (id, role) => { if (!m.has(id)) m.set(id, new Set()); m.get(id).add(role); };
+  for (const r of S.relations.values()) for (const k of relKeysResolved(r)) {
+    if (k.from) add(k.from.id, r.card === 'N:M' ? 'FK' : 'PK');
+    if (k.to) add(k.to.id, 'FK');
+  }
+  return m;
+}
+function sharedKeyPairs(fromId, toId) {
+  const F = attrsOf(fromId), T = new Map(attrsOf(toId).map(a => [a.name.trim().toLowerCase(), a]));
+  const shared = F.filter(a => a.name.trim() && T.has(a.name.trim().toLowerCase()));
+  const keys = shared.filter(a => a.kind === 'key' && T.get(a.name.trim().toLowerCase()).kind === 'key');
+  return (keys.length ? keys : shared.slice(0, 1)).map(a => ({from: a.id, to: T.get(a.name.trim().toLowerCase()).id}));
+}
+function sqlOf(e) {
+  if (!e.source.trim()) return '';
+  const f = e.filters.map(x => /\bor\b/i.test(x) && !/^\(.*\)$/.test(x.trim()) ? `(${x})` : x);
+  return `SELECT *\nFROM ${e.source.trim()}` + (f.length ? `\nWHERE ${f.join('\n  AND ')}` : '');
+}
+const FUNNEL = '<svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18l-7 8.2v6.1l-4 2.2v-8.3z"/></svg>';
+
+/* ---------- upgrade older model files (no source / filters / join columns yet) ---------- */
+function splitAnd(s) {
+  const out = []; let depth = 0, q = null, cur = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { cur += c; if (c === q) q = null; continue; }
+    if (c === "'" || c === '"') { q = c; cur += c; continue; }
+    if (c === '(') depth++; else if (c === ')') depth--;
+    if (depth === 0 && /\s/.test(c)) {
+      const m = /^\s+and\s+/i.exec(s.slice(i));
+      const inBetween = /\bbetween\b/i.test(cur) && !/\bbetween\b[\s\S]*\band\b/i.test(cur);
+      if (m && !inBetween) { out.push(cur); cur = ''; i += m[0].length - 1; continue; }
+    }
+    cur += c;
+  }
+  out.push(cur);
+  return out.map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+function parseSelect(sql) {
+  const s = String(sql || '').trim().replace(/;\s*$/, '');
+  const m = /^select\s+([\s\S]*?)\s+from\s+([A-Za-z0-9_$."]+)(?:\s+(?:as\s+)?(?!(?:where|join|inner|left|right|full|cross|natural|group|order|qualify|limit|having)\b)([A-Za-z_][\w$]*))?([\s\S]*)$/i.exec(s);
+  if (!m) return null;
+  const [, cols, source, alias, rest] = m;
+  if (/\bjoin\b|\bunion\b|,/i.test(rest.replace(/'[^']*'/g, '').split(/\bwhere\b/i)[0])) return null;
+  const tail = rest.trim();
+  const w = /^where\s+([\s\S]*?)(?=\s+(?:group\s+by|order\s+by|qualify|limit|having)\b|$)/i.exec(tail);
+  if (!w && tail && !/^(group\s+by|order\s+by|qualify|limit|having)\b/i.test(tail)) return null;
+  let filters = w ? splitAnd(w[1]) : [];
+  if (alias) filters = filters.map(f => f.replace(new RegExp('\\b' + alias + '\\.', 'gi'), ''));
+  const after = w ? tail.slice(w[0].length).trim() : tail;
+  const pure = /^\s*(?:[A-Za-z_][\w$]*\.)?\*\s*$/.test(cols) && !after;
+  return {source: source.replace(/"/g, ''), filters, pure};
+}
+function migrateModel(obj) {
+  const n = {sources: 0, filters: 0, keys: 0, partial: 0};
+  const attrs = (obj.attributes || []).filter(Boolean);
+  const byEnt = new Map();
+  for (const a of attrs) { const k = String(a.entityId || ''); if (!byEnt.has(k)) byEnt.set(k, []); byEnt.get(k).push(a); }
+  const nm = a => String(a.name || '').trim().toLowerCase();
+  for (const e of (obj.entities || [])) {
+    if (!e || 'source' in e || 'filters' in e) continue;
+    const m = parseSelect(e.description);
+    if (!m) continue;
+    e.source = m.source; e.filters = m.filters;
+    if (m.pure) e.description = '';
+    n.sources++; if (m.filters.length) n.filters++;
+  }
+  for (const r of (obj.relations || [])) {
+    if (!r || 'keys' in r) continue;
+    const F = byEnt.get(String(r.from)) || [], T = new Map((byEnt.get(String(r.to)) || []).map(a => [nm(a), a]));
+    const shared = F.filter(a => nm(a) && T.has(nm(a)));
+    const sharedKeys = shared.filter(a => a.kind === 'key' && T.get(nm(a)).kind === 'key');
+    let pairs = (sharedKeys.length ? sharedKeys : shared.slice(0, 1)).map(a => ({from: String(a.id), to: String(T.get(nm(a)).id)}));
+    const lm = /\s*\(([^()]*)\)\s*$/.exec(String(r.label || ''));
+    if (!pairs.length && lm) {
+      for (const c of lm[1].split(/[,;/+]|\s+and\s+/i).map(x => x.trim().toLowerCase()).filter(Boolean)) {
+        const af = F.find(a => nm(a) === c), at = T.get(c);
+        if (af || at) pairs.push({from: af ? String(af.id) : '', to: at ? String(at.id) : ''});
+      }
+    }
+    r.keys = pairs;
+    if (pairs.length) {
+      n.keys++;
+      if (pairs.some(p => !p.from || !p.to)) n.partial++;
+      if (lm && /^[\w\s.,;/+$]+$/.test(lm[1])) r.label = String(r.label).slice(0, lm.index).trim();
+    }
+  }
+  return n;
+}
+
+/* ---------- storage: a model JSON file (kept in the repo) + a local draft ---------- */
+const DRAFT_KEY = 'som-draft-v1';
+let fileHandle = null, dirty = false, lastSavedAt = null, draftTimer = null;
+UI.fileName = '';
+function markDirty() { dirty = true; clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 800); renderSave(); }
+function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({savedAt: Date.now(), fileName: UI.fileName, json: toModelJSON()})); } catch (e) {} }
+function readDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return d && d.json ? d : null; } catch (e) { return null; } }
+function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+function putDoc(col, obj, opt = {}) { if (UI.readOnly) return false; S[col].set(obj.id, obj); markDirty(); scheduleRender(opt.drawer !== false); return true; }
+function delDoc(col, id) { if (UI.readOnly) return false; S[col].delete(id); markDirty(); scheduleRender(); return true; }
+function putMeta() { markDirty(); }
+function setReadOnly(v) { UI.readOnly = v; document.body.classList.toggle('ro', v); scheduleRender(); }
+
+function toModelObject() {
+  const ents = entList();
+  const eo = new Map(ents.map((e, i) => [e.id, i]));
+  return {
+    format: 'zbml/2',
+    name: S.meta.name,
+    entities: ents.map(e => ({id: e.id, name: e.name, kind: e.kind, grain: e.grain, source: e.source, filters: e.filters.slice(), description: e.description, x: e.x, y: e.y, ...(e.h ? {h: e.h} : {}), order: e.order})),
+    relations: [...S.relations.values()].sort((a, b) => a.id.localeCompare(b.id)).map(r => ({id: r.id, from: r.from, to: r.to, card: r.card, label: r.label, keys: cleanKeys(r)})),
+    attributes: [...S.attributes.values()]
+      .sort((a, b) => ((eo.get(effEntity(a)) ?? -1) - (eo.get(effEntity(b)) ?? -1)) || sortAttrs(a, b) || a.id.localeCompare(b.id))
+      .map(a => {
+        const o = {id: a.id, entityId: effEntity(a), name: a.name, kind: a.kind, status: a.status};
+        for (const f of ['dwh', 'logic', 'notes', 'requestedBy', 'priority']) if (a[f]) o[f] = a[f];
+        o.order = a.order; if (a.example) o.example = true;
+        return o;
+      })
+  };
+}
+function toModelJSON() { return JSON.stringify(toModelObject(), null, 2) + '\n'; }
+function loadModel(obj, fileName) {
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.entities) || !Array.isArray(obj.attributes)) throw new Error('this is not a model file (no entities or attributes)');
+  const up = migrateModel(obj);
+  const mk = (arr, norm) => new Map(arr.filter(x => x && x.id != null).map(x => [String(x.id), norm(x, String(x.id))]));
+  S.entities = mk(obj.entities, normEntity);
+  S.attributes = mk(obj.attributes, normAttr);
+  S.relations = mk(Array.isArray(obj.relations) ? obj.relations : [], normRel);
+  S.meta.name = String(obj.name || 'Untitled model').slice(0, 80);
+  UI.fileName = fileName || '';
+  UI.selected = null; dirty = false; UI.loading = false;
+  clearBanner('migrate');
+  if (up.sources || up.keys) {
+    const parts = [];
+    if (up.sources) parts.push(`${plural(up.sources, 'table')} got a source table from the SQL in the description${up.filters ? ` (${up.filters} with filters)` : ''}`);
+    if (up.keys) parts.push(`${plural(up.keys, 'relation')} got join columns${up.partial ? `, ${up.partial} still ${up.partial === 1 ? 'needs' : 'need'} the column on one side` : ''}`);
+    setBanner('migrate', `Updated to the new format: ${parts.join('; ')}. Check them, then Save.`, 'warn');
+    markDirty();
+  }
+  renderDrawer(true); scheduleRender(); renderSave();
+}
+function downloadFile(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const baseName = () => snake(S.meta.name || 'untitled_model');
+async function saveModel(saveAs) {
+  const text = toModelJSON();
+  const suggested = UI.fileName && /\.json$/i.test(UI.fileName) ? UI.fileName : baseName() + '.json';
+  try {
+    if (window.showSaveFilePicker) {
+      if (!fileHandle || saveAs) fileHandle = await window.showSaveFilePicker({suggestedName: suggested, types: [{description: 'Model JSON', accept: {'application/json': ['.json']}}]});
+      const w = await fileHandle.createWritable(); await w.write(text); await w.close();
+      UI.fileName = fileHandle.name; toast('Saved ' + fileHandle.name);
+    } else {
+      downloadFile(suggested, text, 'application/json'); UI.fileName = suggested;
+      toast('Downloaded ' + suggested + '. Copy it into the model folder of the repo');
+    }
+    dirty = false; lastSavedAt = Date.now(); clearDraft(); clearBanner('draft'); clearBanner('save'); renderSave();
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    setBanner('save', 'Could not save the file (' + ((e && e.message) || e) + '). Use Export, then Download model JSON.', 'error');
+  }
+}
+async function openModel() {
+  if (window.showOpenFilePicker) {
+    try {
+      const [h] = await window.showOpenFilePicker({types: [{description: 'Model JSON', accept: {'application/json': ['.json']}}], multiple: false});
+      loadModel(JSON.parse(await (await h.getFile()).text()), h.name);
+      fileHandle = h; clearDraft(); clearBanner('open'); clearBanner('draft'); toast('Opened ' + h.name);
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      setBanner('open', 'Could not open the file: ' + ((e && e.message) || e) + '.', 'error');
+    }
+  } else $('#fileInput').click();
+}
+function shareableHTML() {
+  const json = JSON.stringify(toModelObject()).replace(/</g, '\\u003c');
+  return TEMPLATE_HTML
+    .replace(/(<script type="application\/json" id="embedded-model">)[\s\S]*?(<\/script>)/, (m, a, b) => a + json + b)
+    .replace(/<title>[\s\S]*?<\/title>/, () => '<title>' + esc(pageTitle()) + '</title>');
+}
+window.addEventListener('beforeunload', ev => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+
+/* ---------- banners & toast ---------- */
+function setBanner(key, msg, level, actions) { banners.set(key, {msg, level, actions: actions || []}); renderBanners(); }
+function clearBanner(key) { if (banners.delete(key)) renderBanners(); }
+function renderBanners() {
+  $('#banners').innerHTML = [...banners.entries()].map(([k, b]) => `<div class="banner ${b.level === 'error' ? 'error' : ''}"><span>${esc(b.msg)}</span>${b.actions.map(a => `<button type="button" class="btn small" data-bkey="${esc(k)}" data-bact="${esc(a.id)}">${esc(a.label)}</button>`).join('')}</div>`).join('');
+}
+let toastTimer = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+
+/* ---------- rendering ---------- */
+let renderReq = null, wantDrawer = false;
+function scheduleRender(drawerToo = true) {
+  if (drawerToo) wantDrawer = true;
+  if (renderReq) return;
+  renderReq = requestAnimationFrame(() => { renderReq = null; const d = wantDrawer; wantDrawer = false; renderAll(d); });
+}
+function renderAll(withDrawer) {
+  renderHeader(); renderSave();
+  if (UI.view === 'diagram') {
+    if (dragAttr) pendingCanvas = true;
+    else { renderInbox(); if (drag || resize) pendingCanvas = true; else renderCanvas(); }
+  } else renderMapping();
+  if (withDrawer) renderDrawer(false);
+}
+
+function renderSave() {
+  const el = $('#saveState'), f = UI.fileName || (UI.embedded ? 'shared HTML copy' : 'no file yet');
+  if (dirty) { el.textContent = 'Unsaved changes · ' + f; el.className = 'save busy'; }
+  else if (lastSavedAt) { el.textContent = 'Saved · ' + f; el.className = 'save ok'; }
+  else if (UI.fileName || UI.embedded) { el.textContent = 'Opened · ' + f; el.className = 'save ok'; }
+  else { el.textContent = 'No model file open'; el.className = 'save'; }
+  const sb = $('#btnSave'); if (sb) sb.classList.toggle('primary', dirty);
+}
+
+function renderHeader() {
+  const all = [...S.attributes.values()];
+  const c = countStatuses(all);
+  const avail = all.filter(a => a.status === 'available');
+  const mapped = avail.filter(a => effDwh(a)).length;
+  $('#totalCount').textContent = all.length;
+  $('#mappedNote').textContent = avail.length ? `${mapped} of ${avail.length} available attributes mapped to a DWH column` : 'No attributes marked Available yet';
+  $('#globalBar').innerHTML = barHTML(c, all.length);
+  $('#legend').innerHTML = STATUSES.map(s => {
+    const on = UI.statusFilter.has(s.id);
+    return `<button type="button" class="chip s-${s.id}${on ? ' on' : ''}" data-status="${s.id}" aria-pressed="${on}" title="${esc(s.hint)}"><span class="sg">${s.glyph}</span>${s.label} <b>${c[s.id] || 0}</b></button>`;
+  }).join('') + (UI.statusFilter.size ? '<button type="button" class="chip clear" data-status="">Show all</button>' : '');
+  const ex = all.filter(a => a.example).length;
+  const bx = $('#btnExamples'); bx.hidden = !ex || UI.readOnly;
+  if (ex && bx.dataset.armed !== '1') bx.textContent = `Remove examples (${ex})`;
+  const mn = $('#modelName');
+  if (document.activeElement !== mn) mn.value = S.meta.name;
+  mn.disabled = UI.readOnly;
+  document.title = pageTitle();
+}
+
+function renderInbox() {
+  const q = UI.inboxSearch.trim().toLowerCase();
+  const items = [...S.attributes.values()].filter(a => !effEntity(a)).sort(sortAttrs);
+  const shown = items.filter(a => passStatus(a) && (!q || a.name.toLowerCase().includes(q) || a.notes.toLowerCase().includes(q)));
+  $('#inboxCount').textContent = items.length;
+  const sel = UI.selected && UI.selected.type === 'attr' ? UI.selected.id : null;
+  $('#inboxList').innerHTML = shown.map(a => `<li class="inb s-${a.status}${a.id === sel ? ' sel' : ''}" draggable="${!UI.readOnly}" data-attr="${esc(a.id)}" tabindex="0">
+      <span class="sg" title="${ST[a.status].label}">${ST[a.status].glyph}</span>
+      <span class="an">${a.name ? esc(a.name) : '<i>Unnamed</i>'}${a.example ? '<span class="ex">example</span>' : ''}</span>
+      <span class="ak">${KD[a.kind].tag}</span>
+      ${a.notes ? `<span class="note">${esc(a.notes)}</span>` : ''}
+    </li>`).join('') || `<li class="empty-note">${items.length ? 'Nothing matches the search or status filter.' : 'Everything is assigned. Use Paste columns to bring in more from your list.'}</li>`;
+}
+
+/* Selecting a relation lights up its join columns; selecting a column lights up the relations that use it
+   and the columns on their other side. */
+function highlightSets() {
+  const s = UI.selected, attrs = new Set(), rels = new Set();
+  if (!s) return {attrs, rels};
+  if (s.type === 'rel') {
+    const r = S.relations.get(s.id);
+    if (r) for (const k of relKeysResolved(r)) { if (k.from) attrs.add(k.from.id); if (k.to) attrs.add(k.to.id); }
+  } else if (s.type === 'attr') {
+    for (const r of S.relations.values()) {
+      const ks = relKeysResolved(r);
+      if (!ks.some(k => (k.from && k.from.id === s.id) || (k.to && k.to.id === s.id))) continue;
+      rels.add(r.id);
+      for (const k of ks) { if (k.from) attrs.add(k.from.id); if (k.to) attrs.add(k.to.id); }
+    }
+    attrs.delete(s.id);
+  }
+  return {attrs, rels};
+}
+function attrRowHTML(a, sel, roles, hl) {
+  const s = ST[a.status];
+  const warn = a.status === 'available' && !effDwh(a);
+  const role = roles && roles.get(a.id);
+  const tag = role ? [...role].sort((x, y) => x === 'PK' ? -1 : y === 'PK' ? 1 : 0).join('·') : KD[a.kind].tag;
+  return `<li class="attr s-${a.status}${a.id === sel ? ' sel' : ''}${hl && hl.has(a.id) ? ' hl' : ''}" draggable="${!UI.readOnly}" data-attr="${esc(a.id)}" tabindex="0">
+    <span class="sg" title="${s.label}">${s.glyph}</span>
+    <span class="an">${a.name ? esc(a.name) : '<i>Unnamed</i>'}${a.example ? '<span class="ex">example</span>' : ''}</span>
+    <span class="ak${role ? ' joinkey' : ''}"${role ? ' title="Used to join this table to another"' : ''}>${tag}</span>
+    ${a.dwh.trim() ? `<span class="dwh">${esc(a.dwh)}</span>` : warn ? '<span class="dwh warn">No DWH column set</span>' : ''}
+  </li>`;
+}
+
+function renderCanvas() {
+  pendingCanvas = false;
+  const canvas = $('#canvas');
+  const ents = entList();
+  const selA = UI.selected && UI.selected.type === 'attr' ? UI.selected.id : null;
+  const selE = UI.selected && UI.selected.type === 'entity' ? UI.selected.id : null;
+  const roles = keyRoles(), hl = highlightSets();
+  let html = '<svg class="links" id="links" aria-hidden="true"></svg>';
+  for (const e of ents) {
+    const list = attrsOf(e.id);
+    const c = countStatuses(list);
+    const capped = e.h && UI.detail === 'attributes';
+    html += `<div class="card k-${e.kind}${e.id === selE ? ' sel' : ''}${capped ? ' sized' : ''}" data-entity="${esc(e.id)}" style="left:${e.x}px;top:${e.y}px${capped ? `;max-height:${e.h}px` : ''}">
+      <div class="card-h" tabindex="0" role="button" aria-label="Edit table ${esc(e.name)}">
+        <div class="card-t"><span class="etag">${EK[e.kind].tag}</span><span class="ename">${esc(e.name)}</span><span class="ecount" title="Attributes">${list.length}</span></div>
+        ${e.source.trim() ? `<div class="src" title="Source table">${esc(e.source)}</div>` : ''}
+        ${e.grain.trim() ? `<div class="grain">${esc(e.grain)}</div>` : '<div class="grain missing">Grain not defined yet</div>'}
+        ${barHTML(c, list.length, true)}
+      </div>`;
+    if (UI.detail === 'overview') {
+      const k = list.filter(a => a.kind === 'key').length, m = list.filter(a => a.kind === 'measure').length, at = list.length - k - m;
+      const parts = [k && plural(k, 'key'), at && plural(at, 'attribute'), m && plural(m, 'measure')].filter(Boolean);
+      html += `<div class="card-sum"><span>${parts.length ? parts.join(' · ') : 'No attributes yet'}</span>
+        ${list.length ? `<div class="mini-row">${STATUSES.filter(s => c[s.id]).map(s => `<span class="mini s-${s.id}" title="${s.label}"><span class="sg">${s.glyph}</span>${c[s.id]}</span>`).join('')}</div>` : ''}</div>`;
+    } else {
+      const visible = list.filter(passStatus);
+      const shown = UI.keysOnly ? visible.filter(a => a.kind === 'key' || roles.has(a.id)) : visible;
+      const hiddenN = visible.length - shown.length;
+      if (shown.length) html += '<ul class="attrs">' + shown.map(a => attrRowHTML(a, selA, roles, hl.attrs)).join('') + '</ul>';
+      else html += `<div class="card-empty">${!list.length ? 'Drop attributes here, or add one below' : visible.length ? 'No keys in this table yet' : 'No attributes match the status filter'}</div>`;
+      if (hiddenN) html += `<div class="more-note">${plural(hiddenN, 'more attribute')} hidden by Keys only</div>`;
+      html += `<button type="button" class="add-attr ed" data-add-attr="${esc(e.id)}">+ Add attribute</button>`;
+    }
+    if (e.filters.length) html += `<div class="card-filters" title="Filters applied to this table">${FUNNEL}<div class="fl">${e.filters.map(f => `<div>${esc(f)}</div>`).join('')}</div></div>`;
+    if (UI.detail === 'attributes') html += `<div class="rsz ed" data-rsz="${esc(e.id)}" title="Drag to change the height. Double-click to fit all attributes."></div>`;
+    html += '</div>';
+  }
+  if (!ents.length && !UI.loading) {
+    html += `<div class="canvas-empty"><h3>No tables yet</h3><p>Start with the objects that must exist first, for example orders and order lines. Then bring in the column list and assign it.</p><button type="button" class="btn primary ed" data-action="add-entity">Add the first table</button></div>`;
+  }
+  if (UI.loading) html += '<div class="canvas-empty"><h3>Loading the model…</h3></div>';
+  const keepScroll = new Map($$('.card', canvas).map(c => { const l = c.querySelector('.attrs'); return [c.dataset.entity, l ? l.scrollTop : 0]; }));
+  canvas.innerHTML = html;
+  for (const c of $$('.card', canvas)) { const l = c.querySelector('.attrs'); if (l && keepScroll.get(c.dataset.entity)) l.scrollTop = keepScroll.get(c.dataset.entity); }
+  const selKey = UI.selected ? UI.selected.type + ':' + UI.selected.id : '';
+  if (selKey !== lastRevealed) {
+    lastRevealed = selKey;
+    for (const li of $$('.card.sized .attr.hl, .card.sized .attr.sel', canvas)) {
+      const l = li.parentElement, top = li.offsetTop - l.offsetTop, bottom = top + li.offsetHeight;
+      if (top < l.scrollTop || bottom > l.scrollTop + l.clientHeight) l.scrollTop = Math.max(0, top - l.clientHeight / 2 + li.offsetHeight / 2);
+    }
+  }
+  sizeCanvas(); drawLinks();
+  $('#modeOverview').setAttribute('aria-pressed', UI.detail === 'overview');
+  $('#modeAttrs').setAttribute('aria-pressed', UI.detail === 'attributes');
+  $('#keysOnly').checked = UI.keysOnly;
+  $('#keysOnly').closest('label').hidden = UI.detail !== 'attributes';
+  $('#zoomLabel').textContent = Math.round(UI.zoom * 100) + '%';
+}
+
+function sizeCanvas() {
+  const canvas = $('#canvas'); let W = 1400, H = 900;
+  for (const el of $$('.card', canvas)) {
+    const e = S.entities.get(el.dataset.entity); if (!e) continue;
+    W = Math.max(W, e.x + el.offsetWidth + 420); H = Math.max(H, e.y + el.offsetHeight + 420);
+  }
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; canvas.style.transform = `scale(${UI.zoom})`;
+  const sz = $('#sizer'); sz.style.width = W * UI.zoom + 'px'; sz.style.height = H * UI.zoom + 'px';
+  const svg = $('#links'); if (svg) { svg.setAttribute('width', W); svg.setAttribute('height', H); }
+}
+
+function drawLinks() {
+  const svg = $('#links'); if (!svg) return;
+  const els = new Map($$('.card', $('#canvas')).map(el => [el.dataset.entity, el]));
+  const rect = id => { const e = S.entities.get(id), el = els.get(id); return e && el ? {x: e.x, y: e.y, w: el.offsetWidth, h: el.offsetHeight} : null; };
+  const center = R => ({x: R.x + R.w / 2, y: R.y + R.h / 2});
+  const clip = (R, c, t) => { const dx = t.x - c.x, dy = t.y - c.y; if (!dx && !dy) return c; const s = Math.min(dx ? (R.w / 2 + 3) / Math.abs(dx) : Infinity, dy ? (R.h / 2 + 3) / Math.abs(dy) : Infinity); return {x: c.x + dx * s, y: c.y + dy * s}; };
+  const selR = UI.selected && UI.selected.type === 'rel' ? UI.selected.id : null;
+  const hlR = highlightSets().rels;
+  let out = '', top = '';
+  for (const r of S.relations.values()) {
+    if (r.from === r.to) continue;
+    const A = rect(r.from), B = rect(r.to); if (!A || !B) continue;
+    const ca = center(A), cb = center(B);
+    const pa = clip(A, ca, cb), pb = clip(B, cb, ca);
+    const [fromEnd, toEnd] = r.card === '1:1' ? ['one', 'one'] : r.card === 'N:M' ? ['many', 'many'] : ['one', 'many'];
+    let g = `<g class="rel${r.id === selR ? ' sel' : ''}${hlR.has(r.id) ? ' hl' : ''}" data-rel="${esc(r.id)}"><title>${esc(relTitle(r))} (click to edit)</title>`;
+    g += `<line class="hit" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"/>`;
+    g += `<line class="ln" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"/>` + endMark(pa, pb, fromEnd) + endMark(pb, pa, toEnd);
+    const cols = relColsText(r), lab = r.label.trim();
+    if (lab || cols) {
+      const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
+      const w = Math.max(lab.length * 6.3, cols.length * 6.5) + 14, h = (lab && cols ? 32 : 18);
+      g += `<rect class="rlbg" x="${mx - w / 2}" y="${my - h / 2}" width="${w}" height="${h}" rx="4"/>`;
+      if (lab && cols) g += `<text class="rl" x="${mx}" y="${my - 3}" text-anchor="middle">${esc(lab)}</text><text class="rk" x="${mx}" y="${my + 11}" text-anchor="middle">${esc(cols)}</text>`;
+      else g += `<text class="${lab ? 'rl' : 'rk'}" x="${mx}" y="${my + 4}" text-anchor="middle">${esc(lab || cols)}</text>`;
+    }
+    g += '</g>';
+    if (r.id === selR || hlR.has(r.id)) top += g; else out += g;
+  }
+  svg.innerHTML = out + top;
+}
+function relTitle(r) {
+  const f = S.entities.get(r.from), t = S.entities.get(r.to);
+  return `${f ? f.name : '?'} ${r.card} ${t ? t.name : '?'}`;
+}
+function endMark(p, q, type) {
+  const L = Math.hypot(q.x - p.x, q.y - p.y) || 1, dx = (q.x - p.x) / L, dy = (q.y - p.y) / L, nx = -dy, ny = dx;
+  if (type === 'one') {
+    const cx = p.x + dx * 10, cy = p.y + dy * 10;
+    return `<line class="ln" x1="${cx + nx * 7}" y1="${cy + ny * 7}" x2="${cx - nx * 7}" y2="${cy - ny * 7}"/>`;
+  }
+  const bx = p.x + dx * 15, by = p.y + dy * 15;
+  return `<path class="ln" d="M${bx},${by} L${p.x + nx * 8},${p.y + ny * 8} M${bx},${by} L${p.x},${p.y} M${bx},${by} L${p.x - nx * 8},${p.y - ny * 8}"/>`;
+}
+
+/* ---------- drawer ---------- */
+function closeDrawer() { UI.selected = null; renderDrawer(true); scheduleRender(false); }
+function select(type, id, focusName) {
+  UI.selected = id ? {type, id} : null;
+  renderDrawer(true); scheduleRender(false);
+  if (focusName) setTimeout(() => { const el = $('#f-name'); if (el) { el.focus(); el.select(); } }, 40);
+}
+function renderDrawer(force) {
+  const d = $('#drawer'), body = $('#drawerBody');
+  const sel = UI.selected;
+  const item = sel && (sel.type === 'attr' ? S.attributes.get(sel.id) : sel.type === 'rel' ? S.relations.get(sel.id) : S.entities.get(sel.id));
+  if (!sel || !item) { d.hidden = true; d.dataset.key = ''; if (sel) UI.selected = null; return; }
+  const key = sel.type + ':' + sel.id;
+  if (!force && d.dataset.key === key && d.contains(document.activeElement) && document.activeElement !== d) return;
+  d.hidden = false; d.dataset.key = key;
+  const dis = UI.readOnly ? ' disabled' : '';
+  if (sel.type === 'attr') {
+    const a = item, implied = implicitDwh(a);
+    const dwhHint = a.dwh.trim() ? '<p class="hint">One or more columns, e.g. <span class="mono">dwh.fact_sales.net_amount</span></p>'
+      : implied ? `<p class="hint">From the table's source: <span class="mono">${esc(implied)}</span>. Type a column only if it is different.</p>`
+      : a.status === 'available' ? '<p class="hint warn">Marked Available but no column is named yet. Set it here, or give the table a source table.</p>'
+      : '<p class="hint">One or more columns, e.g. <span class="mono">dwh.fact_sales.net_amount</span></p>';
+    $('#drawerTitle').textContent = 'Attribute';
+    body.innerHTML = `
+      ${a.example ? '<p class="hint warn">Example row. Replace it with your own or remove all examples from the top bar.</p>' : ''}
+      <div class="field"><label for="f-name">Name</label><input class="inp big" id="f-name" data-f="name" value="${esc(a.name)}" placeholder="e.g. Net amount"${dis}></div>
+      <div class="field"><label for="f-entity">Table</label><select class="inp" id="f-entity" data-f="entityId"${dis}><option value="">Unassigned</option>${entityOptions(effEntity(a))}</select></div>
+      <div class="field"><span class="lbl" id="l-kind">Type</span><div class="segbtns" role="group" aria-labelledby="l-kind">${KINDS.map(k => `<button type="button" data-kind="${k.id}" aria-pressed="${a.kind === k.id}"${dis}>${k.label}</button>`).join('')}</div></div>
+      <div class="field"><span class="lbl" id="l-st">Status</span><div class="segbtns stbtns" role="group" aria-labelledby="l-st">${STATUSES.map(s => `<button type="button" class="s-${s.id}" data-st="${s.id}" aria-pressed="${a.status === s.id}" title="${esc(s.hint)}"${dis}><span class="sg">${s.glyph}</span>${s.label}</button>`).join('')}</div><p class="hint">${esc(ST[a.status].hint)}</p></div>
+      <div class="field"><label for="f-dwh">DWH source</label><input class="inp mono" id="f-dwh" data-f="dwh" value="${esc(a.dwh)}" title="${esc(a.dwh)}" placeholder="${esc(implied || 'schema.table.column')}" spellcheck="false"${dis}>${dwhHint}</div>
+      ${(() => {
+        const used = [...S.relations.values()].filter(r => relKeysResolved(r).some(k => (k.from && k.from.id === a.id) || (k.to && k.to.id === a.id)));
+        if (!used.length) return '';
+        return `<div class="field"><span class="lbl">Used in relations</span><ul class="rels">${used.map(r => {
+          const f = S.entities.get(r.from), t = S.entities.get(r.to);
+          return `<li class="relitem" data-open-rel="${esc(r.id)}" tabindex="0" role="button" title="Edit relation"><span class="rc">${r.card}</span><span class="grow">${esc(f ? f.name : '?')} → ${esc(t ? t.name : '?')}${r.label ? ` <span class="rlab">${esc(r.label)}</span>` : ''}<span class="rcols">${esc(relColsText(r))}</span></span></li>`;
+        }).join('')}</ul><p class="hint">Highlighted on the diagram. Click one to edit it.</p></div>`;
+      })()}
+      <div class="field"><label for="f-logic">Logic${a.status === 'logic' ? ' (how to calculate)' : ''}</label><textarea class="inp" id="f-logic" data-f="logic" placeholder="e.g. Closed date − created date, in days"${dis}>${esc(a.logic)}</textarea></div>
+      <div class="field"><label for="f-notes">Notes</label><textarea class="inp" id="f-notes" data-f="notes" placeholder="Definition, open questions, who to ask"${dis}>${esc(a.notes)}</textarea></div>
+      <div class="row2">
+        <div class="field"><label for="f-req">Requested by</label><input class="inp" id="f-req" data-f="requestedBy" value="${esc(a.requestedBy)}"${dis}></div>
+        <div class="field"><label for="f-prio">Priority</label><select class="inp" id="f-prio" data-f="priority"${dis}>${PRIOS.map(p => `<option value="${p}"${a.priority === p ? ' selected' : ''}>${p || '—'}</option>`).join('')}</select></div>
+      </div>
+      <div class="divider"></div>
+      <div><button type="button" class="btn danger ed" data-action="del-attr">Delete attribute</button><span class="del-hint ed">or press <kbd>Delete</kbd> twice</span></div>`;
+  } else if (sel.type === 'rel') {
+    const r = item, fe = S.entities.get(r.from), te = S.entities.get(r.to);
+    const opts = id => entList().map(e => `<option value="${esc(e.id)}"${e.id === id ? ' selected' : ''}>${esc(e.name)}</option>`).join('');
+    const rk = relKeysResolved(r);
+    const rows = r.keys.length ? r.keys.map((k, i) => ({i, from: rk[i].from, to: rk[i].to})) : [{i: 0, from: null, to: null}];
+    const fn = fe ? fe.name : '?', tn = te ? te.name : '?';
+    const sentence = r.card === '1:1' ? `One ${fn} has one ${tn}.` : r.card === 'N:M' ? `Many ${fn} relate to many ${tn}.` : `One ${fn} has many ${tn}.`;
+    $('#drawerTitle').textContent = 'Relation';
+    body.innerHTML = `
+      <div class="field"><label for="r-from">From table</label><select class="inp" id="r-from" data-rf="from"${dis}>${opts(r.from)}</select></div>
+      <div class="relmid">
+        <select class="inp" id="r-cardsel" data-rf="card" aria-label="Cardinality"${dis}>
+          <option value="1:N"${r.card === '1:N' ? ' selected' : ''}>1 : N  one to many</option>
+          <option value="1:1"${r.card === '1:1' ? ' selected' : ''}>1 : 1  one to one</option>
+          <option value="N:M"${r.card === 'N:M' ? ' selected' : ''}>N : M  many to many</option>
+        </select>
+        <button type="button" class="btn ed" data-action="rel-swap" title="Swap the two tables">⇅ Swap</button>
+      </div>
+      <div class="field"><label for="r-tosel">To table</label><select class="inp" id="r-tosel" data-rf="to"${dis}>${opts(r.to)}</select></div>
+      <p class="hint">${esc(sentence)}</p>
+      <div class="field"><label for="r-lab">Label</label><input class="inp" id="r-lab" data-rf="label" value="${esc(r.label)}" placeholder="e.g. has"${dis}></div>
+      <div class="field"><span class="lbl">Join columns</span>
+        <div class="joins">
+          <div class="jh"><span title="${esc(fn)}">${esc(fn)}</span><span></span><span title="${esc(tn)}">${esc(tn)}</span><span></span></div>
+          ${rows.map(k => `<div class="jrow" data-i="${k.i}">
+            <input class="inp mono${!k.from && k.to ? ' miss' : ''}" list="dl-from" data-jside="from" value="${esc(k.from ? k.from.name : '')}" placeholder="column" aria-label="Column in ${esc(fn)}" spellcheck="false"${dis}>
+            <span class="eq">=</span>
+            <input class="inp mono${!k.to && k.from ? ' miss' : ''}" list="dl-to" data-jside="to" value="${esc(k.to ? k.to.name : '')}" placeholder="column" aria-label="Column in ${esc(tn)}" spellcheck="false"${dis}>
+            <button type="button" class="del ed" data-jdel="${k.i}" aria-label="Remove this column pair">✕</button>
+          </div>`).join('')}
+        </div>
+        <datalist id="dl-from">${attrsOf(r.from).map(a => `<option value="${esc(a.name)}"></option>`).join('')}</datalist>
+        <datalist id="dl-to">${attrsOf(r.to).map(a => `<option value="${esc(a.name)}"></option>`).join('')}</datalist>
+        <div><button type="button" class="btn small ed" data-action="join-add">+ Add column pair</button></div>
+        <p class="hint">Pick a column or type a new name. A name that is not in the table yet is added to it as a key. Add more pairs for a composite key.</p>
+      </div>
+      <div class="divider"></div>
+      <div><button type="button" class="btn danger ed" data-action="del-rel">Delete relation</button><span class="del-hint ed">or press <kbd>Delete</kbd> twice</span></div>`;
+  } else {
+    const e = item, list = attrsOf(e.id), c = countStatuses(list);
+    const avail = list.filter(a => a.status === 'available'), mapped = avail.filter(a => effDwh(a)).length;
+    const rels = [...S.relations.values()].filter(r => r.from === e.id || r.to === e.id);
+    const flip = cd => cd === '1:N' ? 'N:1' : cd;
+    const sql = sqlOf(e);
+    $('#drawerTitle').textContent = 'Table';
+    body.innerHTML = `
+      <div class="field"><label for="f-name">Name</label><input class="inp big" id="f-name" data-f="name" value="${esc(e.name)}"${dis}></div>
+      <div class="field"><span class="lbl" id="l-ek">Role in the model</span><div class="segbtns" role="group" aria-labelledby="l-ek">${EKINDS.map(k => `<button type="button" data-ekind="${k.id}" aria-pressed="${e.kind === k.id}"${dis}>${k.label}</button>`).join('')}</div></div>
+      <div class="field"><label for="f-grain">Grain</label><input class="inp" id="f-grain" data-f="grain" value="${esc(e.grain)}" placeholder="1 row per …"${dis}><p class="hint">What one row means. Facts with different grains should not be joined to each other directly.</p></div>
+      <div class="field"><label for="f-src">Source table</label><input class="inp mono" id="f-src" data-f="source" value="${esc(e.source)}" placeholder="DATABASE.SCHEMA.TABLE" spellcheck="false"${dis}><p class="hint">Attributes without their own DWH source map to <span class="mono">${esc(e.source.trim() || 'SOURCE')}.COLUMN</span>.</p></div>
+      <div class="field"><label for="f-filters">Filters</label><textarea class="inp mono" id="f-filters" data-f="filters" rows="3" placeholder="FISCAL_YEAR >= 2026&#10;ORDER_STATUS &lt;&gt; 'CANCELLED'" spellcheck="false"${dis}>${esc(e.filters.join('\n'))}</textarea><p class="hint">One condition per line, combined with AND. Shown at the bottom of the table on the diagram.</p></div>
+      ${sql ? `<div class="field"><span class="lbl">Query</span><pre class="sqlbox">${esc(sql)}</pre><div><button type="button" class="btn small" data-action="copy-sql">Copy SQL</button></div></div>` : ''}
+      <div class="field"><label for="f-desc">Description</label><textarea class="inp" id="f-desc" data-f="description" placeholder="Scope, owner, refresh, anything else worth knowing"${dis}>${esc(e.description)}</textarea></div>
+      <div class="field"><span class="lbl">Coverage</span>${barHTML(c, list.length)}
+        <div class="statgrid">${STATUSES.map(s => `<span class="mini s-${s.id}"><span class="sg">${s.glyph}</span>${s.label} ${c[s.id] || 0}</span>`).join('')}</div>
+        <p class="hint">${plural(list.length, 'attribute')} · ${mapped} of ${avail.length} available mapped to DWH</p></div>
+      <div class="field"><span class="lbl">Height on the diagram</span><p class="hint">${e.h ? `Limited to ${e.h} px; the attribute list scrolls inside the table.` : 'Fits all attributes.'} Drag the bottom edge of the table on the diagram to change it, double-click the edge to fit.</p>${e.h ? '<div><button type="button" class="btn small ed" data-action="fit-height">Fit to all attributes</button></div>' : ''}</div>
+      <div class="field ed"><label for="f-quick">Add attribute to this table</label><div style="display:flex;gap:6px"><input class="inp" id="f-quick" placeholder="Name, then Enter"><button type="button" class="btn" data-action="quick-add">Add</button></div></div>
+      <div class="field"><span class="lbl">Relations</span>
+        ${rels.length ? `<ul class="rels">${rels.map(r => { const other = r.from === e.id ? r.to : r.from, o = S.entities.get(other); const cd = r.from === e.id ? r.card : flip(r.card); const cols = relColsText(r);
+          return `<li class="relitem" data-open-rel="${esc(r.id)}" tabindex="0" role="button" title="Edit relation"><span class="rc">${cd}</span><span class="grow">${esc(o ? o.name : '(removed table)')}${r.label ? ` <span class="rlab">${esc(r.label)}</span>` : ''}${cols ? `<span class="rcols">${esc(cols)}</span>` : '<span class="rcols none">no join columns yet</span>'}</span><button type="button" class="del ed" data-del-rel="${esc(r.id)}" aria-label="Remove relation">✕</button></li>`; }).join('')}</ul><p class="hint">Click a relation to edit it or set its join columns.</p>` : '<p class="hint">No relations yet.</p>'}
+        <div class="relform ed">
+          <select class="inp" id="r-to" aria-label="Related table"><option value="">Related table…</option>${entList().filter(x => x.id !== e.id).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>
+          <select class="inp" id="r-card" aria-label="Cardinality"><option>1:N</option><option>N:1</option><option>1:1</option><option>N:M</option></select>
+          <input class="inp full" id="r-label" placeholder="Label (optional), e.g. has">
+          <button type="button" class="btn full" data-action="add-rel">Add relation</button>
+        </div>
+        <p class="hint">Read from this table: 1:N means one ${esc(e.name)} has many of the related table.</p>
+      </div>
+      <div class="divider"></div>
+      <div><button type="button" class="btn danger ed" data-action="del-entity">Delete table</button><span class="del-hint ed">or press <kbd>Delete</kbd> twice</span></div>
+      <p class="hint">Deleting a table moves its attributes back to Unassigned.</p>`;
+  }
+}
+
+/* ---------- mapping table ---------- */
+function renderMapping() {
+  renderMapFilters();
+  const body = $('#mapBody');
+  const ae = document.activeElement;
+  if (body.contains(ae) && ae.matches('input,select,textarea')) { pendingMap = true; return; }
+  pendingMap = false;
+  const q = UI.mapSearch.trim().toLowerCase();
+  const ents = entList();
+  const groups = [{id: '', name: 'Unassigned', kind: null, grain: ''}, ...ents];
+  const all = [...S.attributes.values()];
+  let html = '', shownCount = 0;
+  for (const g of groups) {
+    if (UI.mapEntity && UI.mapEntity !== (g.id || '__none')) continue;
+    const rows = all.filter(a => effEntity(a) === g.id).sort(sortAttrs);
+    const shown = rows.filter(a => passStatus(a)
+      && (!UI.mapMissing || (a.status === 'available' && !effDwh(a)))
+      && (!q || [a.name, a.dwh, a.logic, a.notes, a.requestedBy].some(v => v.toLowerCase().includes(q))));
+    if (!shown.length && (g.id === '' || q || UI.statusFilter.size || UI.mapMissing)) continue;
+    shownCount += shown.length;
+    html += `<tr class="grp"><td colspan="10">${g.kind ? `<span class="etag k-${g.kind}">${EK[g.kind].tag}</span>` : ''}<span class="gname">${esc(g.name)}</span><span class="ggrain">${esc(g.grain)}</span><span class="gcount">${shown.length === rows.length ? plural(rows.length, 'attribute') : `${shown.length} of ${rows.length}`}</span></td></tr>`;
+    html += shown.map(a => mapRowHTML(a)).join('');
+  }
+  body.innerHTML = html || `<tr><td colspan="10" class="empty-note">${all.length ? 'Nothing matches the filters.' : 'No attributes yet. Use Paste columns to bring in your list.'}</td></tr>`;
+  $('#mapMeta').textContent = `Showing ${shownCount} of ${plural(all.length, 'attribute')}`;
+}
+function mapRowHTML(a) {
+  const dis = UI.readOnly ? ' disabled' : '';
+  const id = esc(a.id);
+  const miss = a.status === 'available' && !effDwh(a), implied = a.dwh.trim() ? '' : implicitDwh(a);
+  return `<tr class="arow s-${a.status}" data-row="${id}">
+    <td><select id="m-${id}-e" data-f="entityId" aria-label="Table"${dis}><option value="">Unassigned</option>${entityOptions(effEntity(a))}</select></td>
+    <td><input id="m-${id}-n" data-f="name" value="${esc(a.name)}" title="${esc(a.name)}" aria-label="Attribute name" placeholder="Name"${dis}></td>
+    <td><select id="m-${id}-k" data-f="kind" aria-label="Type"${dis}>${KINDS.map(k => `<option value="${k.id}"${a.kind === k.id ? ' selected' : ''}>${k.label}</option>`).join('')}</select></td>
+    <td><div class="stsel s-${a.status}"><span class="sg">${ST[a.status].glyph}</span><select id="m-${id}-s" data-f="status" aria-label="Status"${dis}>${STATUSES.map(s => `<option value="${s.id}"${a.status === s.id ? ' selected' : ''}>${s.label}</option>`).join('')}</select></div></td>
+    <td class="dwhc"><input id="m-${id}-d" data-f="dwh" value="${esc(a.dwh)}" title="${esc(a.dwh)}" placeholder="${esc(implied || 'schema.table.column')}" aria-label="DWH source" spellcheck="false" class="${miss ? 'miss' : ''}${implied ? ' implied' : ''}"${dis}></td>
+    <td><input id="m-${id}-l" data-f="logic" value="${esc(a.logic)}" title="${esc(a.logic)}" placeholder="${a.status === 'logic' ? 'How to calculate' : ''}" aria-label="Logic"${dis}></td>
+    <td><input id="m-${id}-o" data-f="notes" value="${esc(a.notes)}" title="${esc(a.notes)}" aria-label="Notes"${dis}></td>
+    <td><input id="m-${id}-r" data-f="requestedBy" value="${esc(a.requestedBy)}" aria-label="Requested by"${dis}></td>
+    <td><select id="m-${id}-p" data-f="priority" aria-label="Priority"${dis}>${PRIOS.map(p => `<option value="${p}"${a.priority === p ? ' selected' : ''}>${p || '—'}</option>`).join('')}</select></td>
+    <td><button type="button" class="del ed" data-del-row="${id}" aria-label="Delete ${esc(a.name)}">✕</button></td>
+  </tr>`;
+}
+function renderMapFilters() {
+  const sel = $('#mapEntity');
+  if (document.activeElement === sel) return;
+  const valid = !UI.mapEntity || UI.mapEntity === '__none' || S.entities.has(UI.mapEntity);
+  if (!valid) UI.mapEntity = '';
+  sel.innerHTML = `<option value="">All tables</option><option value="__none"${UI.mapEntity === '__none' ? ' selected' : ''}>Unassigned</option>` + entList().map(e => `<option value="${esc(e.id)}"${UI.mapEntity === e.id ? ' selected' : ''}>${esc(e.name)}</option>`).join('');
+}
+
+/* ---------- actions ---------- */
+function newAttr(entityId, fields = {}) {
+  const a = normAttr({entityId, name: '', kind: 'attribute', status: 'unassessed', order: Date.now(), ...fields}, uid('a_'));
+  return putDoc('attributes', a) ? a : null;
+}
+function newEntity() {
+  const sc = $('#canvasScroll');
+  const x = Math.round((sc.scrollLeft / UI.zoom + 60) / 10) * 10, y = Math.round((sc.scrollTop / UI.zoom + 60) / 10) * 10;
+  const e = normEntity({name: 'New table', kind: 'undecided', grain: '', x, y, order: Date.now()}, uid('e_'));
+  if (!putDoc('entities', e)) return;
+  if (UI.view !== 'diagram') location.hash = '#diagram';
+  select('entity', e.id, true);
+}
+function moveAttr(id, eid) {
+  const a = S.attributes.get(id); if (!a || effEntity(a) === eid) return;
+  putDoc('attributes', {...a, entityId: eid, order: Date.now()});
+  const e = S.entities.get(eid);
+  toast(e ? `Moved to ${e.name}` : 'Moved to Unassigned');
+}
+function deleteEntity(id) {
+  if (UI.readOnly) return;
+  for (const a of S.attributes.values()) if (a.entityId === id) putDoc('attributes', {...a, entityId: ''}, {drawer: false});
+  for (const r of [...S.relations.values()]) if (r.from === id || r.to === id) delDoc('relations', r.id);
+  delDoc('entities', id); closeDrawer();
+}
+function confirmClick(btn, action, label = 'Click again to delete') {
+  const reset = () => { btn.dataset.armed = ''; btn.textContent = btn.dataset.orig || btn.textContent; btn.classList.remove('confirm'); };
+  if (btn.dataset.armed === '1') { reset(); action(); return; }
+  btn.dataset.armed = '1'; btn.dataset.orig = btn.textContent; btn.textContent = label; btn.classList.add('confirm');
+  setTimeout(() => { if (btn.isConnected && btn.dataset.armed === '1') reset(); }, 3500);
+}
+
+/* ---------- events: header ---------- */
+$('#legend').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-status]'); if (!b) return;
+  const s = b.dataset.status;
+  if (!s) UI.statusFilter.clear(); else if (UI.statusFilter.has(s)) UI.statusFilter.delete(s); else UI.statusFilter.add(s);
+  scheduleRender(false);
+});
+$('#modelName').addEventListener('input', ev => { S.meta.name = ev.target.value.trim() || 'Untitled model'; document.title = pageTitle(); putMeta(); });
+$('#btnPaste').addEventListener('click', openPaste);
+$('#btnAddEntity').addEventListener('click', newEntity);
+$('#btnExport').addEventListener('click', () => { $('#exportFallback').hidden = true; openModal('exportModal'); });
+$('#btnExamples').addEventListener('click', ev => confirmClick(ev.currentTarget, () => {
+  const ex = [...S.attributes.values()].filter(a => a.example);
+  ex.forEach(a => delDoc('attributes', a.id));
+  if (UI.selected && !S.attributes.has(UI.selected.id) && UI.selected.type === 'attr') closeDrawer();
+  toast(`Removed ${plural(ex.length, 'example')}`);
+}, 'Click again to remove'));
+
+/* ---------- events: canvas ---------- */
+const canvasEl = $('#canvas');
+canvasEl.addEventListener('pointerdown', ev => {
+  const rz = ev.target.closest('.rsz');
+  if (rz && ev.button === 0 && !UI.readOnly) {
+    const card = rz.closest('.card'), e = S.entities.get(card.dataset.entity); if (!e) return;
+    const list = card.querySelector('.attrs');
+    const prev = card.style.maxHeight; card.style.maxHeight = 'none';
+    const natural = card.offsetHeight; card.style.maxHeight = prev;
+    const min = list ? natural - list.scrollHeight + Math.min(list.scrollHeight, 64) : natural;
+    resize = {id: e.id, card, rz, sy: ev.clientY, oh: card.offsetHeight, natural, min, h: card.offsetHeight, pid: ev.pointerId};
+    rz.classList.add('active');
+    try { rz.setPointerCapture(ev.pointerId); } catch (x) {}
+    ev.preventDefault();
+    return;
+  }
+  const h = ev.target.closest('.card-h'); if (!h || ev.button !== 0) return;
+  const card = h.closest('.card'), e = S.entities.get(card.dataset.entity); if (!e) return;
+  drag = {id: e.id, card, sx: ev.clientX, sy: ev.clientY, ox: e.x, oy: e.y, moved: false, pid: ev.pointerId};
+  try { h.setPointerCapture(ev.pointerId); } catch (x) {}
+});
+canvasEl.addEventListener('pointermove', ev => {
+  if (resize && ev.pointerId === resize.pid) {
+    const r = resize;
+    r.h = Math.round(Math.min(r.natural, Math.max(r.min, r.oh + (ev.clientY - r.sy) / UI.zoom)));
+    r.card.style.maxHeight = r.h + 'px';
+    r.card.classList.toggle('sized', r.h < r.natural - 1);
+    drawLinks();
+    return;
+  }
+  if (!drag || ev.pointerId !== drag.pid) return;
+  const dx = (ev.clientX - drag.sx) / UI.zoom, dy = (ev.clientY - drag.sy) / UI.zoom;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  if (UI.readOnly) return;
+  drag.moved = true;
+  const e = S.entities.get(drag.id); if (!e) return;
+  e.x = Math.max(0, Math.round((drag.ox + dx) / 10) * 10); e.y = Math.max(0, Math.round((drag.oy + dy) / 10) * 10);
+  drag.card.style.left = e.x + 'px'; drag.card.style.top = e.y + 'px';
+  drawLinks();
+});
+function endResize(ev) {
+  if (!resize || ev.pointerId !== resize.pid) return false;
+  const r = resize; resize = null;
+  r.rz.classList.remove('active');
+  const e = S.entities.get(r.id);
+  if (e) {
+    const h = r.h >= r.natural - 1 ? 0 : r.h;
+    if (h !== e.h) { putDoc('entities', {...e, h}, {drawer: false}); toast(h ? `Height set to ${h} px; scroll inside the table` : 'Table fits all attributes again'); }
+  }
+  if (pendingCanvas) scheduleRender(false); else sizeCanvas();
+  return true;
+}
+function endDrag(ev, cancelled) {
+  if (endResize(ev)) return;
+  if (!drag || ev.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  if (d.moved) { const e = S.entities.get(d.id); if (e) putDoc('entities', {...e}, {drawer: false}); }
+  else if (!cancelled) select('entity', d.id);
+  if (pendingCanvas) scheduleRender(false); else sizeCanvas();
+}
+canvasEl.addEventListener('pointerup', ev => endDrag(ev, false));
+canvasEl.addEventListener('pointercancel', ev => endDrag(ev, true));
+canvasEl.addEventListener('lostpointercapture', ev => endDrag(ev, true));
+window.addEventListener('pointerup', ev => endDrag(ev, false));
+window.addEventListener('resize', () => { if (UI.view === 'diagram' && !drag) drawLinks(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (UI.view === 'diagram') scheduleRender(false); });
+canvasEl.addEventListener('dblclick', ev => {
+  const rz = ev.target.closest('.rsz'); if (!rz || UI.readOnly) return;
+  const e = S.entities.get(rz.dataset.rsz);
+  if (e && e.h) { putDoc('entities', {...e, h: 0}, {drawer: false}); toast('Table fits all attributes again'); }
+});
+canvasEl.addEventListener('click', ev => {
+  if (ev.target.closest('.rsz')) return;
+  const relEl = ev.target.closest('[data-rel]'); if (relEl) { select('rel', relEl.dataset.rel); return; }
+  const add = ev.target.closest('[data-add-attr]');
+  if (add) { const a = newAttr(add.dataset.addAttr); if (a) select('attr', a.id, true); return; }
+  if (ev.target.closest('[data-action="add-entity"]')) { newEntity(); return; }
+  const li = ev.target.closest('.attr'); if (li) select('attr', li.dataset.attr);
+});
+canvasEl.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' && ev.key !== ' ') return;
+  const h = ev.target.closest('.card-h'); if (h && ev.target === h) { ev.preventDefault(); select('entity', h.closest('.card').dataset.entity); return; }
+  const li = ev.target.closest('.attr'); if (li && ev.target === li) { ev.preventDefault(); select('attr', li.dataset.attr); }
+});
+$('#modeOverview').addEventListener('click', () => { UI.detail = 'overview'; savePrefs(); scheduleRender(false); });
+$('#modeAttrs').addEventListener('click', () => { UI.detail = 'attributes'; savePrefs(); scheduleRender(false); });
+$('#keysOnly').addEventListener('change', ev => { UI.keysOnly = ev.target.checked; savePrefs(); scheduleRender(false); });
+/* Zoom the diagram only: buttons, Ctrl + / Ctrl − / Ctrl 0, Ctrl + mouse wheel (or trackpad pinch). The point under the
+   pointer (wheel) or the centre of the view (keys, buttons) stays where it is. */
+const ZOOM_MIN = 0.3, ZOOM_MAX = 1.6;
+function setZoom(z, anchor, round = true) {
+  const sc = $('#canvasScroll'), old = UI.zoom;
+  let nz = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+  if (round) nz = Math.round(nz * 10) / 10;
+  if (Math.abs(nz - old) < 0.001) return;
+  const ax = anchor ? anchor.x : sc.clientWidth / 2, ay = anchor ? anchor.y : sc.clientHeight / 2;
+  const cx = (sc.scrollLeft + ax) / old, cy = (sc.scrollTop + ay) / old;
+  UI.zoom = nz; savePrefs(); sizeCanvas();
+  sc.scrollLeft = Math.max(0, cx * nz - ax); sc.scrollTop = Math.max(0, cy * nz - ay);
+  $('#zoomLabel').textContent = Math.round(nz * 100) + '%';
+}
+$('#zoomIn').addEventListener('click', () => setZoom(UI.zoom + 0.1));
+$('#zoomOut').addEventListener('click', () => setZoom(UI.zoom - 0.1));
+$('#zoomLabel').addEventListener('click', () => setZoom(1));
+document.addEventListener('keydown', ev => {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || UI.view !== 'diagram') return;
+  if ($$('.modal').some(m => !m.hidden)) return;
+  const k = ev.key, c = ev.code;
+  if (k === '+' || k === '=' || c === 'NumpadAdd' || c === 'Equal') { ev.preventDefault(); setZoom(UI.zoom + 0.1); }
+  else if (k === '-' || k === '_' || c === 'NumpadSubtract' || c === 'Minus') { ev.preventDefault(); setZoom(UI.zoom - 0.1); }
+  else if (k === '0' || c === 'Digit0' || c === 'Numpad0') { ev.preventDefault(); setZoom(1); }
+}, true);
+$('#canvasScroll').addEventListener('wheel', ev => {
+  if (!(ev.ctrlKey || ev.metaKey)) return;
+  ev.preventDefault();
+  const r = ev.currentTarget.getBoundingClientRect();
+  setZoom(UI.zoom * Math.exp(-ev.deltaY * 0.0015), {x: ev.clientX - r.left, y: ev.clientY - r.top}, false);
+}, {passive: false});
+
+/* ---------- Delete key: press once to arm, again to delete; any other key, a click or 6 s cancels ---------- */
+let delArm = null, delTimer = null;
+const isEditable = el => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+function deleteTarget() {
+  const s = UI.selected; if (!s) return null;
+  if (s.type === 'attr') {
+    const a = S.attributes.get(s.id);
+    return a ? {type: 'attr', id: a.id, label: `attribute “${a.name || 'Unnamed'}”`, extra: ''} : null;
+  }
+  if (s.type === 'rel') {
+    const r = S.relations.get(s.id); if (!r) return null;
+    return {type: 'rel', id: r.id, label: `relation ${relTitle(r)}`, extra: ''};
+  }
+  const e = S.entities.get(s.id); if (!e) return null;
+  const n = attrsOf(e.id).length;
+  return {type: 'entity', id: e.id, label: `table “${e.name}”`, extra: n ? `Its ${plural(n, 'attribute')} go back to Unassigned.` : ''};
+}
+function armDelete(t) {
+  delArm = t;
+  const el = $('#keyConfirm');
+  el.innerHTML = `<b>Press <kbd>Delete</kbd> again</b> to delete the ${esc(t.label)}.${t.extra ? ' ' + esc(t.extra) : ''}<span class="kc-hint">Any other key cancels.</span>`;
+  el.hidden = false; requestAnimationFrame(() => el.classList.add('show'));
+  clearTimeout(delTimer); delTimer = setTimeout(() => disarmDelete('Delete cancelled'), 6000);
+}
+function disarmDelete(msg) {
+  if (!delArm) return;
+  delArm = null; clearTimeout(delTimer);
+  const el = $('#keyConfirm'); el.classList.remove('show'); el.hidden = true;
+  if (msg) toast(msg);
+}
+function performDelete(t) {
+  if (t.type === 'attr') {
+    const a = S.attributes.get(t.id); if (!a) return;
+    const eid = effEntity(a);
+    const list = eid ? attrsOf(eid).filter(passStatus) : [...S.attributes.values()].filter(x => !effEntity(x)).sort(sortAttrs);
+    const i = list.findIndex(x => x.id === a.id), nextA = list[i + 1] || list[i - 1] || null;
+    if (!delDoc('attributes', a.id)) return;
+    toast(`Deleted the ${t.label}`);
+    if (nextA) select('attr', nextA.id); else if (eid) select('entity', eid); else closeDrawer();
+  } else if (t.type === 'rel') {
+    if (delDoc('relations', t.id)) { toast(`Deleted the ${t.label}`); closeDrawer(); }
+  } else {
+    deleteEntity(t.id); toast(`Deleted the ${t.label}`);
+  }
+}
+document.addEventListener('keydown', ev => {
+  const isDel = ev.key === 'Delete' || ev.key === 'Backspace';
+  if (delArm) {
+    if (isDel && ev.repeat) { ev.preventDefault(); return; }          // holding the key never confirms
+    if (isDel && !isEditable(document.activeElement)) { ev.preventDefault(); const t = delArm; disarmDelete(); performDelete(t); return; }
+    disarmDelete('Delete cancelled');
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    return;
+  }
+  if (!isDel || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (isEditable(document.activeElement) || UI.readOnly) return;
+  if ($$('.modal').some(m => !m.hidden)) return;
+  const t = deleteTarget(); if (!t) return;
+  ev.preventDefault(); armDelete(t);
+}, true);
+document.addEventListener('pointerdown', ev => { if (delArm && !ev.target.closest('#keyConfirm')) disarmDelete('Delete cancelled'); }, true);
+
+/* ---------- events: inbox ---------- */
+$('#inboxSearch').addEventListener('input', ev => { UI.inboxSearch = ev.target.value; renderInbox(); });
+$('#inboxList').addEventListener('click', ev => { const li = ev.target.closest('[data-attr]'); if (li) select('attr', li.dataset.attr); });
+$('#inboxList').addEventListener('keydown', ev => { if (ev.key === 'Enter') { const li = ev.target.closest('[data-attr]'); if (li) select('attr', li.dataset.attr); } });
+
+/* ---------- drag & drop of attributes ---------- */
+const zoneOf = t => t && t.closest ? t.closest('.card[data-entity], #inbox') : null;
+function clearOver() { if (overZone) overZone.classList.remove('over'); overZone = null; }
+document.addEventListener('dragstart', ev => {
+  const li = ev.target.closest && ev.target.closest('[data-attr]');
+  if (!li || UI.readOnly) return;
+  dragAttr = li.dataset.attr;
+  try { ev.dataTransfer.setData('text/plain', 'attr:' + dragAttr); ev.dataTransfer.effectAllowed = 'move'; } catch (x) {}
+  li.classList.add('dragging');
+});
+document.addEventListener('dragover', ev => {
+  if (!dragAttr) return;
+  const z = zoneOf(ev.target);
+  if (!z) { clearOver(); return; }
+  ev.preventDefault(); ev.dataTransfer.dropEffect = 'move';
+  if (overZone !== z) { clearOver(); overZone = z; z.classList.add('over'); }
+});
+document.addEventListener('drop', ev => {
+  if (!dragAttr) return;
+  const z = zoneOf(ev.target); if (!z) return;
+  ev.preventDefault();
+  moveAttr(dragAttr, z.id === 'inbox' ? '' : z.dataset.entity);
+  clearOver();
+});
+document.addEventListener('dragend', () => {
+  dragAttr = null; clearOver(); $$('.dragging').forEach(x => x.classList.remove('dragging'));
+  if (pendingCanvas) scheduleRender(false);
+});
+
+/* ---------- events: drawer ---------- */
+const drawerEl = $('#drawer');
+$('#drawerClose').addEventListener('click', closeDrawer);
+function currentItem() {
+  const s = UI.selected; if (!s) return null;
+  if (s.type === 'attr') return {col: 'attributes', obj: S.attributes.get(s.id)};
+  if (s.type === 'rel') return {col: 'relations', obj: S.relations.get(s.id)};
+  return {col: 'entities', obj: S.entities.get(s.id)};
+}
+const fieldValue = el => el.dataset.f === 'filters' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : el.value;
+drawerEl.addEventListener('input', ev => {
+  const it = currentItem(); if (!it || !it.obj || ev.target.tagName === 'SELECT') return;
+  if (ev.target.dataset.rf === 'label') { putDoc('relations', {...it.obj, label: ev.target.value}, {delay: 700, drawer: false}); return; }
+  const f = ev.target.dataset.f; if (!f) return;
+  putDoc(it.col, {...it.obj, [f]: fieldValue(ev.target)}, {delay: 700, drawer: false});
+});
+function setJoinSide(r, i, side, name) {
+  const tableId = side === 'from' ? r.from : r.to;
+  let id = '';
+  const n = name.trim();
+  if (n) {
+    let a = attrsOf(tableId).find(x => x.name.trim().toLowerCase() === n.toLowerCase());
+    if (!a) {
+      a = newAttr(tableId, {name: n, kind: 'key'});
+      const t = S.entities.get(tableId);
+      if (a) toast(`Added ${n} to ${t ? t.name : 'the table'} as a key`);
+    }
+    id = a ? a.id : '';
+  }
+  const keys = r.keys.map(k => ({...k}));
+  while (keys.length <= i) keys.push({from: '', to: ''});
+  keys[i][side] = id;
+  putDoc('relations', {...r, keys}, {drawer: false});
+}
+drawerEl.addEventListener('change', ev => {
+  const it = currentItem(); if (!it || !it.obj) return;
+  const t = ev.target;
+  if (it.col === 'relations') {
+    const r = it.obj;
+    if (t.dataset.jside) { setJoinSide(r, +t.closest('[data-i]').dataset.i, t.dataset.jside, t.value); t.classList.remove('miss'); return; }
+    const rf = t.dataset.rf; if (!rf) return;
+    if (rf === 'label') { putDoc('relations', {...r, label: t.value}, {drawer: false}); return; }
+    const upd = {...r, [rf]: t.value};
+    if (upd.from === upd.to) { toast('A relation needs two different tables'); renderDrawer(true); return; }
+    if (rf === 'from' || rf === 'to') upd.keys = r.keys.map(k => ({...k, [rf]: ''})).filter(k => k.from || k.to);
+    putDoc('relations', upd, {drawer: false}); renderDrawer(true);
+    return;
+  }
+  const f = t.dataset.f; if (!f) return;
+  const upd = {...it.obj, [f]: fieldValue(t)};
+  if (f === 'entityId') upd.order = Date.now();
+  putDoc(it.col, upd, {drawer: false});
+  if (t.tagName === 'SELECT') renderDrawer(true);
+});
+drawerEl.addEventListener('focusout', ev => {
+  if (ev.target.matches('#f-dwh, #f-src, #f-filters')) setTimeout(() => { if (!drawerEl.contains(document.activeElement)) renderDrawer(true); }, 0);
+});
+drawerEl.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target.id === 'f-quick') { ev.preventDefault(); quickAdd(); return; }
+  if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.jside) { ev.preventDefault(); ev.target.blur(); return; }
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.relitem')) { ev.preventDefault(); select('rel', ev.target.dataset.openRel); }
+});
+function quickAdd() {
+  const inp = $('#f-quick'); const name = inp.value.trim(); if (!name || !UI.selected) return;
+  if (newAttr(UI.selected.id, {name})) { toast(`Added ${name}`); }
+  renderDrawer(true); setTimeout(() => { const i = $('#f-quick'); if (i) i.focus(); }, 30);
+}
+drawerEl.addEventListener('click', ev => {
+  const it = currentItem(); if (!it || !it.obj) return;
+  const b = ev.target.closest('button');
+  if (!b) { const li = ev.target.closest('[data-open-rel]'); if (li) select('rel', li.dataset.openRel); return; }
+  if (b.disabled) return;
+  if (b.dataset.kind) { putDoc('attributes', {...it.obj, kind: b.dataset.kind}, {drawer: false}); renderDrawer(true); return; }
+  if (b.dataset.st) { putDoc('attributes', {...it.obj, status: b.dataset.st}, {drawer: false}); renderDrawer(true); return; }
+  if (b.dataset.ekind) { putDoc('entities', {...it.obj, kind: b.dataset.ekind}, {drawer: false}); renderDrawer(true); return; }
+  if (b.dataset.delRel) { delDoc('relations', b.dataset.delRel); renderDrawer(true); return; }
+  if (b.dataset.jdel !== undefined) {
+    const i = +b.dataset.jdel, keys = it.obj.keys.filter((k, j) => j !== i);
+    putDoc('relations', {...it.obj, keys}, {drawer: false}); renderDrawer(true); return;
+  }
+  const act = b.dataset.action;
+  if (act === 'del-attr') confirmClick(b, () => { delDoc('attributes', it.obj.id); closeDrawer(); });
+  else if (act === 'del-entity') confirmClick(b, () => deleteEntity(it.obj.id), 'Click again to delete table');
+  else if (act === 'del-rel') confirmClick(b, () => { delDoc('relations', it.obj.id); closeDrawer(); });
+  else if (act === 'quick-add') quickAdd();
+  else if (act === 'fit-height') { putDoc('entities', {...it.obj, h: 0}, {drawer: false}); renderDrawer(true); }
+  else if (act === 'copy-sql') { const q = sqlOf(it.obj); navigator.clipboard.writeText(q).then(() => toast('SQL copied'), () => toast('Copying was blocked; select the query and copy it')); }
+  else if (act === 'rel-swap') {
+    const r = it.obj;
+    putDoc('relations', {...r, from: r.to, to: r.from, keys: r.keys.map(k => ({from: k.to, to: k.from}))}, {drawer: false}); renderDrawer(true);
+  }
+  else if (act === 'join-add') {
+    const keys = it.obj.keys.length ? it.obj.keys.map(k => ({...k})) : [{from: '', to: ''}];
+    keys.push({from: '', to: ''});
+    putDoc('relations', {...it.obj, keys}, {drawer: false}); renderDrawer(true);
+    setTimeout(() => { const ins = $$('#drawerBody .jrow input[data-jside="from"]'); if (ins.length) ins[ins.length - 1].focus(); }, 30);
+  }
+  else if (act === 'add-rel') {
+    const to = $('#r-to').value, card = $('#r-card').value, label = $('#r-label').value.trim();
+    if (!to) { toast('Pick the related table first'); return; }
+    const me = it.obj.id;
+    const base = card === 'N:1' ? {from: to, to: me, card: '1:N', label} : {from: me, to, card, label};
+    const rel = normRel({...base, keys: sharedKeyPairs(base.from, base.to)}, uid('r_'));
+    if (!putDoc('relations', rel, {drawer: false})) return;
+    select('rel', rel.id);
+    toast(rel.keys.length ? 'Relation added; join columns found by name' : 'Relation added. Set the join columns');
+  }
+});
+
+/* ---------- events: mapping ---------- */
+$('#mapSearch').addEventListener('input', ev => { UI.mapSearch = ev.target.value; renderMapping(); });
+$('#mapEntity').addEventListener('change', ev => { UI.mapEntity = ev.target.value; ev.target.blur(); renderMapping(); });
+$('#mapMissing').addEventListener('change', ev => { UI.mapMissing = ev.target.checked; renderMapping(); });
+$('#mapAdd').addEventListener('click', () => {
+  const eid = UI.mapEntity && UI.mapEntity !== '__none' ? UI.mapEntity : '';
+  const a = newAttr(eid); if (!a) return;
+  if (document.activeElement) document.activeElement.blur();
+  UI.statusFilter.clear(); UI.mapSearch = ''; $('#mapSearch').value = ''; UI.mapMissing = false; $('#mapMissing').checked = false;
+  renderHeader(); renderMapping();
+  const inp = $(`[data-row="${CSS.escape(a.id)}"] input[data-f="name"]`);
+  if (inp) { inp.scrollIntoView({block: 'center'}); inp.focus(); }
+});
+const mapBody = $('#mapBody');
+mapBody.addEventListener('change', ev => {
+  const tr = ev.target.closest('[data-row]'), f = ev.target.dataset.f; if (!tr || !f) return;
+  const a = S.attributes.get(tr.dataset.row); if (!a) return;
+  const upd = {...a, [f]: ev.target.value};
+  if (f === 'entityId') upd.order = Date.now();
+  putDoc('attributes', upd, {drawer: true});
+  if (f === 'status') {
+    tr.className = 'arow s-' + upd.status;
+    const box = ev.target.closest('.stsel'); box.className = 'stsel s-' + upd.status; box.querySelector('.sg').textContent = ST[upd.status].glyph;
+  }
+});
+mapBody.addEventListener('focusout', () => setTimeout(() => { if (pendingMap && !mapBody.contains(document.activeElement)) renderMapping(); }, 0));
+mapBody.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-del-row]'); if (!b) return;
+  confirmClick(b, () => { delDoc('attributes', b.dataset.delRow); if (document.activeElement) document.activeElement.blur(); renderMapping(); }, 'Delete?');
+});
+
+/* ---------- paste ---------- */
+const HEAD = { name: ['attribute', 'attribute name', 'column', 'column name', 'name', 'atrybut', 'kolumna', 'nazwa'], entity: ['table', 'entity', 'object', 'tabela', 'encja', 'obiekt'],
+  kind: ['type', 'kind', 'typ'], status: ['status'], dwh: ['dwh source', 'dwh', 'dwh column', 'source', 'source column', 'źródło', 'zrodlo'],
+  logic: ['logic', 'calculation', 'logika'], notes: ['notes', 'note', 'description', 'comment', 'uwagi', 'opis'], requestedBy: ['requested by', 'requester', 'requestor', 'zgłaszający'], priority: ['priority', 'priorytet'] };
+function parseStatus(s) {
+  s = (s || '').toLowerCase().trim(); if (!s) return null;
+  if (/no data|nodata|not avail|missing|brak|❌/.test(s)) return 'nodata';
+  if (/not assess|unassess/.test(s)) return 'unassessed';
+  if (/logic|calc|deriv|logik|🔧/.test(s)) return 'logic';
+  if (/clarif|unclear|wyja|❓|\?/.test(s)) return 'clarify';
+  if (/avail|dost|\bok\b|\byes\b|✓|✅/.test(s)) return 'available';
+  return null;
+}
+function parseKind(s) { s = (s || '').toLowerCase(); if (!s) return null; if (/key|\bpk\b|\bfk\b|klucz/.test(s)) return 'key'; if (/measure|miara|metric|kpi/.test(s)) return 'measure'; if (/attr|atryb|dim/.test(s)) return 'attribute'; return null; }
+function parsePrio(s) { s = (s || '').toLowerCase(); if (/high|wys|\bh\b|must/.test(s)) return 'High'; if (/med|śr|sred|\bm\b|should/.test(s)) return 'Medium'; if (/low|nis|\bl\b|could|nice/.test(s)) return 'Low'; return ''; }
+function parsePaste(text) {
+  const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim());
+  if (!lines.length) return {rows: [], header: false};
+  const first = lines[0].split('\t').map(h => h.trim().toLowerCase());
+  const map = {};
+  first.forEach((h, i) => { for (const [k, names] of Object.entries(HEAD)) if (names.includes(h) && !(k in map)) map[k] = i; });
+  const header = 'name' in map && Object.keys(map).length >= 2 ? map : null;
+  const rows = (header ? lines.slice(1) : lines).map(l => {
+    const c = l.split('\t').map(x => x.trim());
+    if (header) {
+      const g = k => header[k] != null ? (c[header[k]] || '') : undefined;
+      return {name: g('name') || '', entityName: g('entity'), kind: parseKind(g('kind')), status: parseStatus(g('status')), dwh: g('dwh'), logic: g('logic'), notes: g('notes'), requestedBy: g('requestedBy'), priority: header.priority != null ? parsePrio(g('priority')) : undefined};
+    }
+    return {name: c[0], notes: c.slice(1).filter(Boolean).join(' · ') || undefined};
+  }).filter(r => r.name);
+  return {rows, header: !!header};
+}
+function planPaste() {
+  const {rows, header} = parsePaste($('#pasteText').value);
+  const target = $('#pasteTarget').value, update = $('#pasteUpdate').checked;
+  const byName = new Map(entList().map(e => [e.name.trim().toLowerCase(), e.id]));
+  const all = [...S.attributes.values()];
+  const seen = new Set(); const plan = {create: [], update: [], skip: 0, dupInPaste: 0, unknownTables: new Set(), header, total: rows.length};
+  for (const r of rows) {
+    let eid = target;
+    if (r.entityName) { const m = byName.get(r.entityName.toLowerCase()); if (m) eid = m; else { plan.unknownTables.add(r.entityName); eid = ''; } }
+    const nm = r.name.toLowerCase();
+    const k = eid + '|' + nm;
+    if (seen.has(k)) { plan.dupInPaste++; continue; }
+    seen.add(k);
+    const existing = all.find(a => a.name.trim().toLowerCase() === nm && (eid ? effEntity(a) === eid : (r.entityName ? !effEntity(a) : true)));
+    if (existing) { if (update && header) plan.update.push({a: existing, r, eid}); else plan.skip++; }
+    else plan.create.push({r, eid});
+  }
+  return plan;
+}
+function renderPastePreview() {
+  const p = planPaste(), parts = [];
+  if (!p.total) { $('#pastePreview').textContent = 'Nothing pasted yet'; $('#pasteGo').disabled = true; $('#pasteGo').textContent = 'Add'; return; }
+  parts.push(`<b>${p.create.length}</b> new`);
+  if (p.update.length) parts.push(`<b>${p.update.length}</b> to update`);
+  if (p.skip) parts.push(`<b>${p.skip}</b> already in the model, skipped`);
+  if (p.dupInPaste) parts.push(`${p.dupInPaste} repeated in the paste`);
+  let extra = p.header ? ' · header row read by column name' : '';
+  if (p.unknownTables.size) extra += ` · unknown table${p.unknownTables.size > 1 ? 's' : ''} (${[...p.unknownTables].slice(0, 3).map(esc).join(', ')}) go to Unassigned`;
+  $('#pastePreview').innerHTML = parts.join(' · ') + extra;
+  const n = p.create.length + p.update.length;
+  $('#pasteGo').disabled = !n || UI.readOnly;
+  $('#pasteGo').textContent = p.update.length && !p.create.length ? `Update ${p.update.length}` : `Add ${n}`;
+}
+function openPaste() {
+  $('#pasteTarget').innerHTML = '<option value="">Unassigned</option>' + entityOptions(UI.selected && UI.selected.type === 'entity' ? UI.selected.id : '');
+  renderPastePreview(); openModal('pasteModal'); setTimeout(() => $('#pasteText').focus(), 30);
+}
+['input', 'change'].forEach(t => { $('#pasteText').addEventListener(t, renderPastePreview); $('#pasteTarget').addEventListener(t, renderPastePreview); $('#pasteUpdate').addEventListener(t, renderPastePreview); });
+$('#pasteGo').addEventListener('click', () => {
+  const p = planPaste(), kind = $('#pasteKind').value, base = Date.now();
+  p.create.forEach(({r, eid}, i) => {
+    const a = normAttr({entityId: eid, name: r.name, kind: r.kind || kind, status: r.status || 'unassessed', dwh: r.dwh || '', logic: r.logic || '', notes: r.notes || '', requestedBy: r.requestedBy || '', priority: r.priority || '', order: base + i}, uid('a_'));
+    putDoc('attributes', a, {drawer: false});
+  });
+  p.update.forEach(({a, r, eid}) => {
+    const u = {...a};
+    if (r.entityName) u.entityId = eid;
+    if (r.kind) u.kind = r.kind; if (r.status) u.status = r.status;
+    for (const f of ['dwh', 'logic', 'notes', 'requestedBy']) if (r[f] !== undefined) u[f] = r[f];
+    if (u.dwh && u.dwh === implicitDwh(u)) u.dwh = '';
+    if (r.priority !== undefined) u.priority = r.priority;
+    putDoc('attributes', u, {drawer: false});
+  });
+  closeModal('pasteModal'); $('#pasteText').value = '';
+  toast([p.create.length && `Added ${plural(p.create.length, 'attribute')}`, p.update.length && `updated ${p.update.length}`].filter(Boolean).join(', '));
+});
+
+/* ---------- export ---------- */
+const EXPORT_COLS = ['Table', 'Attribute', 'Type', 'Status', 'DWH source', 'Logic', 'Notes', 'Requested by', 'Priority'];
+function exportRows() {
+  const order = new Map(entList().map((e, i) => [e.id, i]));
+  const rows = [...S.attributes.values()].sort((a, b) => ((order.get(effEntity(a)) ?? -1) - (order.get(effEntity(b)) ?? -1)) || sortAttrs(a, b));
+  return [EXPORT_COLS, ...rows.map(a => { const e = S.entities.get(effEntity(a)); return [e ? e.name : '', a.name, KD[a.kind].label, ST[a.status].label, effDwh(a), a.logic, a.notes, a.requestedBy, a.priority]; })];
+}
+const toTSV = rows => rows.map(r => r.map(v => String(v).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+const toCSV = rows => '﻿' + rows.map(r => r.map(v => { v = String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
+const snake = s => (s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'col');
+function toDBML() {
+  const qn = s => /^[a-z_][a-z0-9_]*$/.test(s) ? s : `"${s.replace(/"/g, '')}"`;
+  const clean = s => String(s).replace(/[\r\n]+/g, ' ').replace(/ \| /g, ' / ').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const tname = new Map(entList().map(e => [e.id, snake(e.name)]));
+  const colOf = new Map();
+  let out = `// ${S.meta.name.replace(/\n/g, ' ')}\n// Made with ${APP_NAME}\n`;
+  for (const e of entList()) {
+    out += `\nTable ${qn(tname.get(e.id))} {\n`;
+    const used = new Set();
+    for (const a of attrsOf(e.id)) {
+      let c = snake(a.name), n = 2; while (used.has(c)) c = snake(a.name) + '_' + n++; used.add(c); colOf.set(a.id, c);
+      const type = a.kind === 'measure' ? 'decimal' : 'varchar';
+      const note = [a.kind === 'key' && 'key', ST[a.status].label, a.dwh && 'DWH: ' + a.dwh, a.logic && 'Logic: ' + a.logic].filter(Boolean).map(clean).join(' | ');
+      out += `  ${qn(c)} ${type} [note: '${note}']\n`;
+    }
+    const tn = [EK[e.kind].label, e.grain && 'Grain: ' + e.grain, e.source.trim() && 'Source: ' + e.source.trim(), ...e.filters.map(f => 'Filter: ' + f)].filter(Boolean).map(clean).join(' | ');
+    out += `  Note: '${tn}'\n}\n`;
+  }
+  const refs = [], loose = [], refNames = new Set();
+  const refName = l => { if (!l.trim()) return ''; const b = snake(l); let n = b, k = 2; while (refNames.has(n)) n = b + '_' + k++; refNames.add(n); return ' ' + n; };
+  const OP = {'1:N': '<', '1:1': '-', 'N:M': '<>'};
+  const ep = (eid, ids) => ids.length === 1 ? `${qn(tname.get(eid))}.${qn(colOf.get(ids[0]))}` : `${qn(tname.get(eid))}.(${ids.map(i => qn(colOf.get(i))).join(', ')})`;
+  for (const r of S.relations.values()) {
+    if (!tname.has(r.from) || !tname.has(r.to) || r.from === r.to) continue;
+    let pairs = relKeysResolved(r).filter(k => k.from && k.to).map(k => [k.from.id, k.to.id]);
+    if (!pairs.length && !cleanKeys(r).length) pairs = sharedKeyPairs(r.from, r.to).map(p => [p.from, p.to]);
+    if (pairs.length) refs.push(`Ref${refName(r.label)}: ${ep(r.from, pairs.map(p => p[0]))} ${OP[r.card]} ${ep(r.to, pairs.map(p => p[1]))}`);
+    else loose.push(`// ${tname.get(r.from)} ${r.card} ${tname.get(r.to)}${r.label ? ' (' + r.label + ')' : ''}: no join columns yet`);
+  }
+  if (refs.length) out += '\n' + refs.join('\n') + '\n';
+  if (loose.length) out += '\n' + loose.join('\n') + '\n';
+  return out;
+}
+async function copyText(text, label) {
+  try { await navigator.clipboard.writeText(text); toast(label); $('#exportFallback').hidden = true; }
+  catch (e) { const ta = $('#exportText'); ta.value = text; $('#exportFallback').hidden = false; ta.focus(); ta.select(); }
+}
+$('#btnCopyTsv').addEventListener('click', () => copyText(toTSV(exportRows()), 'Copied. Paste into Excel'));
+$('#btnDbml').addEventListener('click', () => copyText(toDBML(), 'DBML copied. Paste into dbdiagram.io'));
+$('#btnCsv').addEventListener('click', () => { downloadFile(baseName() + '_mapping.csv', toCSV(exportRows()), 'text/csv'); toast('CSV downloaded'); });
+
+/* ---------- modals ---------- */
+function openModal(id) { $('#' + id).hidden = false; }
+function closeModal(id) { $('#' + id).hidden = true; }
+$$('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+$$('.modal').forEach(m => m.addEventListener('click', ev => { if (ev.target === m) m.hidden = true; }));
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape') return;
+  const open = $$('.modal').find(m => !m.hidden);
+  if (open) { open.hidden = true; return; }
+  if (UI.selected) closeDrawer();
+});
+
+/* ---------- DBML → model (the editor's JSON, a.k.a. ZBML) ---------- */
+const DBML = (() => {
+  const UPPER = new Set(['id', 'sap', 'kpi', 'dwh', 'uom', 'wbs', 'utc', 'sla', 'url', 'api', 'etl', 'erp', 'crm', 'sku']);
+  const STATUS_BY_LABEL = {'available': 'available', 'needs logic': 'logic', 'no data': 'nodata', 'to clarify': 'clarify', 'not assessed': 'unassessed'};
+  const KIND_BY_LABEL = {'fact': 'fact', 'dimension': 'dimension', 'undecided': 'undecided'};
+  const MEASURE_TYPE = /^(decimal|numeric|number|float|double|real|money|smallmoney)\b/i;
+  const ID_RE = /[\p{L}\p{N}_$]+/uy;
+
+  function snakeId(s) {
+    return String(s).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'x';
+  }
+  function humanize(s, title) {
+    const words = String(s).replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[_\-\s]+/).filter(Boolean).map(w => w.toLowerCase());
+    if (!words.length) return String(s);
+    return words.map((w, i) => UPPER.has(w) ? w.toUpperCase() : (title || i === 0) ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
+  }
+  const humanLabel = s => String(s).split(/[_\-\s]+/).filter(Boolean).join(' ').toLowerCase();
+  function dedent(text) {
+    const lines = text.replace(/^\r?\n/, '').replace(/\r?\n[ \t]*$/, '').split(/\r?\n/);
+    const ind = Math.min(...lines.filter(l => l.trim()).map(l => l.match(/^[ \t]*/)[0].length), 1e9);
+    return lines.map(l => l.slice(ind === 1e9 ? 0 : ind)).join('\n');
+  }
+
+  function lex(src) {
+    const toks = []; let i = 0, line = 1; const n = src.length;
+    const push = (t, v) => toks.push({t, v, line});
+    while (i < n) {
+      const c = src[i];
+      if (c === '\n') { push('nl', '\n'); line++; i++; continue; }
+      if (c === ' ' || c === '\t' || c === '\r' || c === '\f' || c === '\v') { i++; continue; }
+      if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+      if (c === '/' && src[i + 1] === '*') {
+        const j = src.indexOf('*/', i + 2), end = j < 0 ? n : j + 2;
+        for (let k = i; k < end; k++) if (src[k] === '\n') line++;
+        i = end; continue;
+      }
+      if (src.startsWith("'''", i)) {
+        const j = src.indexOf("'''", i + 3), end = j < 0 ? n : j, v = src.slice(i + 3, end);
+        push('str', dedent(v)); line += (v.match(/\n/g) || []).length; i = j < 0 ? n : j + 3; continue;
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        let j = i + 1, v = '';
+        while (j < n && src[j] !== c) {
+          if (src[j] === '\\' && j + 1 < n) { v += src[j + 1]; j += 2; continue; }
+          if (src[j] === '\n') line++;
+          v += src[j]; j++;
+        }
+        push(c === "'" ? 'str' : c === '"' ? 'qid' : 'expr', v); i = j + 1; continue;
+      }
+      if (src.startsWith('<>', i)) { push('sym', '<>'); i += 2; continue; }
+      if ('{}[]():,.<>-~#@;=*+/!?&|%^'.includes(c)) { push('sym', c); i++; continue; }
+      ID_RE.lastIndex = i;
+      const m = ID_RE.exec(src);
+      if (m) { push(/^\d/.test(m[0]) ? 'num' : 'id', m[0]); i += m[0].length; continue; }
+      i++;
+    }
+    push('eof', '');
+    return toks;
+  }
+
+  function parse(src) {
+    const T = lex(src); let p = 0;
+    const tables = [], refs = [], warnings = []; let project = '';
+    const at = (k = 0) => T[Math.min(p + k, T.length - 1)];
+    const isSym = v => T[p].t === 'sym' && T[p].v === v;
+    const isId = v => T[p].t === 'id' && T[p].v.toLowerCase() === v;
+    const eat = () => { const t = T[p]; if (t.t !== 'eof') p++; return t; };
+    const skipNL = () => { while (T[p].t === 'nl') p++; };
+    const nextNonNL = () => { let q = p + 1; while (T[q].t === 'nl') q++; return T[q]; };
+    function skipBalanced(open, close) {
+      let d = 0;
+      do { const t = eat(); if (t.t === 'eof') return; if (t.t === 'sym' && t.v === open) d++; else if (t.t === 'sym' && t.v === close) d--; } while (d > 0);
+    }
+    function skipToBlock() { while (T[p].t !== 'eof' && !isSym('{')) p++; if (isSym('{')) skipBalanced('{', '}'); }
+    function name() { const t = T[p]; if (t.t === 'id' || t.t === 'qid' || t.t === 'num') { p++; return t.v; } return null; }
+    function qualified() {
+      const a = name(); if (a == null) return null;
+      const parts = [a];
+      while (isSym('.') && ['id', 'qid', 'num'].includes(at(1).t)) { p++; parts.push(name()); }
+      return parts;
+    }
+    function endpoint() {
+      const a = name(); if (a == null) return null;
+      const parts = [a];
+      while (isSym('.')) {
+        p++;
+        if (isSym('(')) {
+          p++; const cols = [];
+          while (T[p].t !== 'eof' && !isSym(')')) { const c = name(); if (c != null) cols.push(c); else p++; }
+          if (isSym(')')) p++;
+          return {table: parts.join('.'), cols};
+        }
+        const b = name(); if (b == null) break;
+        parts.push(b);
+      }
+      return parts.length < 2 ? null : {table: parts.slice(0, -1).join('.'), cols: [parts[parts.length - 1]]};
+    }
+    function settings() {
+      const groups = []; let g = [], depth = 0; p++;
+      while (T[p].t !== 'eof') {
+        const t = T[p];
+        if (t.t === 'nl') { p++; continue; }
+        if (t.t === 'sym' && (t.v === '[' || t.v === '(')) depth++;
+        if (t.t === 'sym' && (t.v === ']' || t.v === ')')) { if (depth === 0) { p++; break; } depth--; }
+        if (t.t === 'sym' && t.v === ',' && depth === 0) { groups.push(g); g = []; p++; continue; }
+        g.push(t); p++;
+      }
+      if (g.length) groups.push(g);
+      return groups;
+    }
+    function colSettings(groups) {
+      const s = {pk: false, note: '', refs: []};
+      for (const g of groups) {
+        if (!g.length || g[0].t !== 'id') continue;
+        const k = g[0].v.toLowerCase();
+        if (k === 'pk' || (k === 'primary' && g[1] && g[1].t === 'id' && g[1].v.toLowerCase() === 'key')) s.pk = true;
+        else if (k === 'note' && g[1] && g[1].v === ':') s.note = g.slice(2).filter(t => t.t === 'str').map(t => t.v).join(' ');
+        else if (k === 'ref' && g[1] && g[1].v === ':' && g[2] && g[2].t === 'sym' && ['<', '>', '-', '<>'].includes(g[2].v)) {
+          const names = g.slice(3).filter(t => ['id', 'qid', 'num'].includes(t.t)).map(t => t.v);
+          if (names.length >= 2) s.refs.push({op: g[2].v, ep: {table: names.slice(0, -1).join('.'), cols: [names[names.length - 1]]}});
+        }
+      }
+      return s;
+    }
+    function joinType(toks) {
+      let out = '', prevWord = false;
+      for (const t of toks) {
+        const word = t.t === 'id' || t.t === 'num' || t.t === 'qid';
+        if (word && prevWord) out += ' ';
+        out += t.v; prevWord = word;
+      }
+      return out;
+    }
+    function table() {
+      const line = T[p].line; p++;
+      const qn = qualified(); if (!qn) { warnings.push(`Line ${line}: table without a name`); return null; }
+      let alias = null;
+      if (isId('as')) { p++; alias = name(); }
+      if (isSym('[')) settings();
+      skipNL();
+      if (!isSym('{')) { warnings.push(`Line ${line}: table ${qn.join('.')} has no { … } block`); return null; }
+      p++;
+      const t = {name: qn[qn.length - 1], full: qn.join('.'), alias, note: '', cols: []};
+      while (T[p].t !== 'eof') {
+        skipNL();
+        if (isSym('}')) { p++; break; }
+        if (T[p].t === 'eof') break;
+        if (isId('note') && at(1).t === 'sym' && at(1).v === ':') {
+          p += 2; skipNL(); if (T[p].t === 'str') t.note = eat().v; continue;
+        }
+        if (isId('note') && nextNonNL().t === 'sym' && nextNonNL().v === '{') {
+          p++; skipNL(); p++; skipNL();
+          if (T[p].t === 'str') t.note = eat().v;
+          while (T[p].t !== 'eof' && !isSym('}')) p++;
+          if (isSym('}')) p++;
+          continue;
+        }
+        if ((isId('indexes') || isId('checks')) && nextNonNL().t === 'sym' && nextNonNL().v === '{') { p++; skipNL(); skipBalanced('{', '}'); continue; }
+        if (isSym('~')) { p++; name(); continue; }
+        const cname = name();
+        if (cname == null) { p++; continue; }
+        const typeToks = [];
+        while (T[p].t !== 'nl' && T[p].t !== 'eof' && !isSym('}')) {
+          if (isSym('[')) {
+            if (at(1).t === 'sym' && at(1).v === ']') { typeToks.push({t: 'sym', v: '[]'}); p += 2; continue; }
+            break;
+          }
+          typeToks.push(eat());
+        }
+        const s = isSym('[') ? colSettings(settings()) : {pk: false, note: '', refs: []};
+        t.cols.push({name: cname, type: joinType(typeToks), pk: s.pk, note: s.note, refs: s.refs});
+      }
+      return t;
+    }
+    function oneRef() {
+      const a = endpoint(); if (!a) return null;
+      if (!(T[p].t === 'sym' && ['<', '>', '-', '<>'].includes(T[p].v))) return null;
+      const op = eat().v;
+      const b = endpoint(); if (!b) return null;
+      if (isSym('[')) settings();
+      return {a, op, b};
+    }
+    function ref() {
+      const line = T[p].line; p++;
+      let rname = '';
+      if ((T[p].t === 'id' || T[p].t === 'qid') && nextNonNL().t === 'sym' && (nextNonNL().v === ':' || nextNonNL().v === '{')) rname = eat().v;
+      skipNL();
+      const out = [];
+      if (isSym(':')) { p++; skipNL(); const r = oneRef(); if (r) out.push(r); }
+      else if (isSym('{')) {
+        p++;
+        while (T[p].t !== 'eof') {
+          skipNL();
+          if (isSym('}')) { p++; break; }
+          const r = oneRef();
+          if (r) out.push(r);
+          else while (T[p].t !== 'nl' && T[p].t !== 'eof' && !isSym('}')) p++;
+        }
+      }
+      if (!out.length) warnings.push(`Line ${line}: could not read this Ref`);
+      out.forEach(r => { r.name = rname; });
+      return out;
+    }
+
+    while (T[p].t !== 'eof') {
+      skipNL();
+      const t = T[p];
+      if (t.t === 'eof') break;
+      if (t.t === 'id') {
+        const k = t.v.toLowerCase();
+        if (k === 'table') { const tb = table(); if (tb) tables.push(tb); continue; }
+        if (k === 'ref') { refs.push(...ref()); continue; }
+        if (k === 'project') { p++; const nm = name(); if (nm) project = nm; skipToBlock(); continue; }
+        if (['enum', 'tablegroup', 'tablepartial', 'note', 'records', 'diagramview'].includes(k)) { p++; skipToBlock(); continue; }
+      }
+      p++;
+    }
+    return {project, tables, refs, warnings};
+  }
+
+  function tableNote(note) {
+    const r = {kind: 'undecided', grain: '', source: '', filters: [], description: ''};
+    if (!note) return r;
+    const rest = [];
+    for (const part of note.split(' | ')) {
+      const t = part.trim(), low = t.toLowerCase();
+      if (KIND_BY_LABEL[low] && r.kind === 'undecided') r.kind = KIND_BY_LABEL[low];
+      else if (/^grain:\s*/i.test(t)) r.grain = t.replace(/^grain:\s*/i, '');
+      else if (/^source:\s*/i.test(t)) r.source = t.replace(/^source:\s*/i, '');
+      else if (/^filter:\s*/i.test(t)) r.filters.push(t.replace(/^filter:\s*/i, ''));
+      else rest.push(part);
+    }
+    r.description = rest.join(' | ').trim();
+    return r;
+  }
+  function colNote(note) {
+    const r = {key: false, kind: '', status: '', dwh: '', logic: '', notes: ''};
+    if (!note) return r;
+    const rest = [];
+    for (const part of note.split(' | ')) {
+      const s = part.trim(), low = s.toLowerCase();
+      if (low === 'key') r.key = true;
+      else if (low === 'measure' || low === 'attribute') r.kind = low;
+      else if (STATUS_BY_LABEL[low] && !r.status) r.status = STATUS_BY_LABEL[low];
+      else if (/^dwh:\s*/i.test(s)) r.dwh = s.replace(/^dwh:\s*/i, '');
+      else if (/^logic:\s*/i.test(s)) r.logic = s.replace(/^logic:\s*/i, '');
+      else rest.push(part);
+    }
+    r.notes = rest.join(' | ').trim();
+    return r;
+  }
+
+  function layout(ents, rels, attrs) {
+    const idx = new Map(ents.map((e, i) => [e.id, i]));
+    const level = ents.map(() => 0);
+    for (let it = 0; it < ents.length; it++) {
+      let changed = false;
+      for (const r of rels) {
+        if (r.card === 'N:M') continue;
+        const a = idx.get(r.from), b = idx.get(r.to);
+        if (level[a] + 1 < ents.length && level[b] < level[a] + 1) { level[b] = level[a] + 1; changed = true; }
+      }
+      if (!changed) break;
+    }
+    const count = new Map();
+    for (const a of attrs) count.set(a.entityId, (count.get(a.entityId) || 0) + 1);
+    const colY = {};
+    ents.forEach((e, i) => {
+      const L = level[i], y = colY[L] === undefined ? 60 : colY[L];
+      e.x = 60 + L * 420; e.y = y;
+      colY[L] = y + 190 + 30 * (count.get(e.id) || 0);
+    });
+  }
+
+  function toModel(parsed, opts = {}) {
+    const readable = opts.readable !== false, asDwh = !!opts.dwh;
+    const lookup = new Map();
+    parsed.tables.forEach((t, i) => { for (const k of [t.full, t.name, t.alias]) if (k && !lookup.has(k.toLowerCase())) lookup.set(k.toLowerCase(), i); });
+    const find = n => lookup.get(String(n).toLowerCase());
+    const rels = parsed.refs.slice();
+    parsed.tables.forEach(t => t.cols.forEach(c => c.refs.forEach(x => rels.push({a: {table: t.full, cols: [c.name]}, op: x.op, b: x.ep, name: ''}))));
+    const keyCols = new Set();
+    for (const r of rels) for (const ep of [r.a, r.b]) { const ti = find(ep.table); if (ti !== undefined) ep.cols.forEach(c => keyCols.add(ti + '|' + c.toLowerCase())); }
+    const bare = {};
+    parsed.tables.forEach(t => { const k = t.name.toLowerCase(); bare[k] = (bare[k] || 0) + 1; });
+    const ids = new Set();
+    const uniq = base => { let id = base, k = 2; while (ids.has(id)) id = base + '_' + k++; ids.add(id); return id; };
+    const ents = parsed.tables.map((t, i) => {
+      const nm = bare[t.name.toLowerCase()] > 1 ? t.full : t.name;
+      const meta = tableNote(t.note);
+      return {id: uniq('e_' + snakeId(nm)), name: readable ? humanize(nm, true) : nm, kind: meta.kind, grain: meta.grain, source: meta.source, filters: meta.filters, description: meta.description, x: 0, y: 0, order: i + 1};
+    });
+    const attrs = [], colId = new Map();
+    parsed.tables.forEach((t, i) => {
+      t.cols.forEach((c, j) => {
+        const meta = colNote(c.note);
+        const isKey = meta.key || c.pk || keyCols.has(i + '|' + c.name.toLowerCase());
+        const kind = isKey ? 'key' : (meta.kind || (MEASURE_TYPE.test(c.type) ? 'measure' : 'attribute'));
+        const a = {id: uniq('a_' + snakeId(t.name) + '_' + snakeId(c.name)), entityId: ents[i].id, name: readable ? humanize(c.name, false) : c.name, kind, status: meta.status || (asDwh ? 'available' : 'unassessed')};
+        const dwh = meta.dwh || (asDwh ? t.full + '.' + c.name : '');
+        if (dwh) a.dwh = dwh;
+        if (meta.logic) a.logic = meta.logic;
+        if (meta.notes) a.notes = meta.notes;
+        a.order = j + 1;
+        attrs.push(a);
+        if (!colId.has(i + '|' + c.name.toLowerCase())) colId.set(i + '|' + c.name.toLowerCase(), a.id);
+      });
+    });
+    const relations = [], seen = new Set();
+    const refNames = new Set(rels.map(r => r.name).filter(Boolean));
+    const labelOf = n => { const m = /^(.*)_(\d+)$/.exec(n); return humanLabel(m && refNames.has(m[1]) ? m[1] : n); };
+    for (const r of rels) {
+      const ia = find(r.a.table), ib = find(r.b.table);
+      if (ia === undefined || ib === undefined || ia === ib) continue;
+      let from, to, card, fc, tc;
+      if (r.op === '>') { from = ib; to = ia; card = '1:N'; fc = r.b.cols; tc = r.a.cols; }
+      else if (r.op === '<') { from = ia; to = ib; card = '1:N'; fc = r.a.cols; tc = r.b.cols; }
+      else if (r.op === '-') { from = ia; to = ib; card = '1:1'; fc = r.a.cols; tc = r.b.cols; }
+      else { from = ia; to = ib; card = 'N:M'; fc = r.a.cols; tc = r.b.cols; }
+      const key = [String(from), String(to)].sort().join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const keys = [];
+      for (let j = 0; j < Math.max(fc.length, tc.length); j++) {
+        const kf = fc[j] !== undefined ? (colId.get(from + '|' + fc[j].toLowerCase()) || '') : '';
+        const kt = tc[j] !== undefined ? (colId.get(to + '|' + tc[j].toLowerCase()) || '') : '';
+        if (kf || kt) keys.push({from: kf, to: kt});
+      }
+      relations.push({id: uniq('r_' + snakeId(parsed.tables[from].name) + '_' + snakeId(parsed.tables[to].name)), from: ents[from].id, to: ents[to].id, card, label: r.name ? labelOf(r.name) : '', keys});
+    }
+    layout(ents, relations, attrs);
+    relations.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    const name = opts.name || (parsed.project ? humanize(parsed.project, true) : 'Imported model');
+    return {format: 'zbml/2', name, entities: ents, relations, attributes: attrs};
+  }
+
+  function merge(base, imp) {
+    const out = JSON.parse(JSON.stringify(base));
+    const ids = new Set([...out.entities, ...out.attributes, ...out.relations].map(x => x.id));
+    const uniq = b => { let id = b, k = 2; while (ids.has(id)) id = b + '_' + k++; ids.add(id); return id; };
+    const byName = new Map(out.entities.map(e => [e.name.trim().toLowerCase(), e]));
+    const map = new Map(), added = {entities: 0, attributes: 0, relations: 0};
+    const offset = out.entities.length ? Math.max(0, ...out.entities.map(e => e.x || 0)) + 420 : 0;
+    let maxEO = Math.max(0, ...out.entities.map(e => e.order || 0));
+    for (const e of imp.entities) {
+      const ex = byName.get(e.name.trim().toLowerCase());
+      if (ex) { map.set(e.id, ex.id); continue; }
+      const ne = {...e, id: uniq(e.id), x: e.x + offset, order: ++maxEO};
+      out.entities.push(ne); byName.set(ne.name.trim().toLowerCase(), ne); map.set(e.id, ne.id); added.entities++;
+    }
+    const have = new Map(out.attributes.map(a => [(a.entityId || '') + '|' + a.name.trim().toLowerCase(), a.id]));
+    const attrMap = new Map();
+    let maxAO = Math.max(0, ...out.attributes.map(a => a.order || 0));
+    for (const a of imp.attributes) {
+      const eid = map.get(a.entityId) || '', k = eid + '|' + a.name.trim().toLowerCase();
+      if (have.has(k)) { attrMap.set(a.id, have.get(k)); continue; }
+      const nid = uniq(a.id);
+      have.set(k, nid); attrMap.set(a.id, nid);
+      out.attributes.push({...a, id: nid, entityId: eid, order: ++maxAO}); added.attributes++;
+    }
+    const relKeys = new Set(out.relations.map(r => [r.from, r.to].sort().join('|')));
+    for (const r of imp.relations) {
+      const f = map.get(r.from), t = map.get(r.to);
+      if (!f || !t || f === t) continue;
+      const k = [f, t].sort().join('|');
+      if (relKeys.has(k)) continue;
+      relKeys.add(k);
+      out.relations.push({...r, id: uniq(r.id), from: f, to: t, keys: (r.keys || []).map(k => ({from: attrMap.get(k.from) || '', to: attrMap.get(k.to) || ''})).filter(k => k.from || k.to)}); added.relations++;
+    }
+    return {model: out, added};
+  }
+
+  return {parse, toModel, merge, humanize};
+})();
+
+/* ---------- Import DBML dialog ---------- */
+let dbmlPlan = null, dbmlTimer = null;
+function planDbml() {
+  const text = $('#dbmlText').value;
+  if (!text.trim()) return null;
+  const parsed = DBML.parse(text);
+  const mode = $('#dbmlMode').value;
+  const imported = DBML.toModel(parsed, {readable: $('#dbmlReadable').checked, dwh: $('#dbmlDwh').checked, name: parsed.project ? undefined : S.meta.name});
+  const plan = {parsed, imported, mode};
+  if (mode === 'merge') plan.merged = DBML.merge(toModelObject(), imported);
+  return plan;
+}
+function renderDbmlPreview() {
+  dbmlPlan = planDbml();
+  const go = $('#dbmlGo'), pv = $('#dbmlPreview');
+  go.classList.remove('confirm'); go.dataset.armed = '';
+  if (!dbmlPlan) { pv.textContent = 'Nothing pasted yet'; go.disabled = true; go.textContent = 'Import'; return; }
+  const im = dbmlPlan.imported, w = dbmlPlan.parsed.warnings;
+  let html = `Found <b>${plural(im.entities.length, 'table')}</b>, <b>${plural(im.attributes.length, 'column')}</b>, <b>${plural(im.relations.length, 'relation')}</b>`;
+  if (dbmlPlan.mode === 'merge') {
+    const a = dbmlPlan.merged.added;
+    html += ` · adds ${a.entities} table${a.entities === 1 ? '' : 's'}, ${a.attributes} attribute${a.attributes === 1 ? '' : 's'}, ${a.relations} relation${a.relations === 1 ? '' : 's'}`;
+  } else html += ' · replaces everything that is open now';
+  if (w.length) html += ` · <span title="${esc(w.join('\n'))}">${plural(w.length, 'part')} skipped (${esc(w[0])})</span>`;
+  pv.innerHTML = html;
+  go.disabled = UI.readOnly || !im.entities.length;
+  go.textContent = dbmlPlan.mode === 'merge' ? 'Add to model' : 'Replace model';
+}
+function scheduleDbmlPreview() { clearTimeout(dbmlTimer); dbmlTimer = setTimeout(renderDbmlPreview, 200); }
+function openDbml() { renderDbmlPreview(); openModal('dbmlModal'); setTimeout(() => $('#dbmlText').focus(), 30); }
+function runDbmlImport() {
+  const plan = planDbml(); if (!plan || !plan.imported.entities.length) return;
+  const keepFile = UI.fileName;
+  if (plan.mode === 'merge') {
+    loadModel(plan.merged.model, keepFile); markDirty();
+    const a = plan.merged.added;
+    toast(`Added ${a.entities} table${a.entities === 1 ? '' : 's'}, ${a.attributes} attribute${a.attributes === 1 ? '' : 's'}, ${a.relations} relation${a.relations === 1 ? '' : 's'}`);
+  } else {
+    loadModel(plan.imported, keepFile); markDirty();
+    toast(`Model replaced: ${plural(plan.imported.entities.length, 'table')}, ${plural(plan.imported.attributes.length, 'attribute')}`);
+  }
+  closeModal('dbmlModal'); $('#dbmlText').value = '';
+  if (UI.view !== 'diagram') location.hash = '#diagram';
+}
+$('#btnDbmlImport').addEventListener('click', openDbml);
+$('#dbmlFileBtn').addEventListener('click', () => $('#dbmlFile').click());
+$('#dbmlFile').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  $('#dbmlText').value = await f.text(); renderDbmlPreview();
+});
+['input', 'change'].forEach(t => ['#dbmlText', '#dbmlMode', '#dbmlReadable', '#dbmlDwh'].forEach(s => $(s).addEventListener(t, scheduleDbmlPreview)));
+$('#dbmlGo').addEventListener('click', ev => {
+  const hasData = S.entities.size || S.attributes.size;
+  if ($('#dbmlMode').value === 'replace' && hasData) confirmClick(ev.currentTarget, runDbmlImport, 'Click again to replace everything');
+  else runDbmlImport();
+});
+
+/* ---------- routing ---------- */
+function route() {
+  UI.view = location.hash === '#mapping' ? 'mapping' : 'diagram';
+  $('#viewDiagram').hidden = UI.view !== 'diagram';
+  $('#viewMapping').hidden = UI.view !== 'mapping';
+  $$('.views a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + UI.view ? 'page' : 'false'));
+  scheduleRender(false);
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- start-up: embedded model (shared HTML) → repo file over http → ask to open ---------- */
+$('#fileInput').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try { loadModel(JSON.parse(await f.text()), f.name); fileHandle = null; clearDraft(); clearBanner('open'); clearBanner('draft'); toast('Opened ' + f.name); }
+  catch (e) { setBanner('open', 'Could not open the file: ' + ((e && e.message) || e) + '.', 'error'); }
+});
+$('#btnOpen').addEventListener('click', ev => { if (dirty) confirmClick(ev.currentTarget, openModel, 'Discard changes?'); else openModel(); });
+$('#btnSave').addEventListener('click', () => saveModel(false));
+$('#btnShare').addEventListener('click', () => { downloadFile(baseName() + '.html', shareableHTML(), 'text/html'); toast('Shareable HTML downloaded'); });
+$('#btnJson').addEventListener('click', () => downloadFile(baseName() + '.json', toModelJSON(), 'application/json'));
+document.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') { ev.preventDefault(); saveModel(ev.shiftKey); } });
+const bannerActions = {
+  open: () => openModel(),
+  restore: () => { const d = readDraft(); if (!d) return; try { loadModel(JSON.parse(d.json), d.fileName); dirty = true; renderSave(); toast('Unsaved changes restored'); } catch (e) { toast('The draft could not be read'); } },
+  discard: () => clearDraft()
+};
+$('#banners').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-bact]'); if (!b) return;
+  const fn = bannerActions[b.dataset.bact]; clearBanner(b.dataset.bkey); if (fn) fn();
+});
+async function init() {
+  loadPrefs(); route(); renderBanners();
+  let loaded = false, embedded = null;
+  try { const el = document.getElementById('embedded-model'); embedded = JSON.parse(el ? el.textContent : 'null'); } catch (e) {}
+  if (embedded) { try { loadModel(embedded, ''); UI.embedded = true; loaded = true; } catch (e) {} }
+  if (!loaded && /^https?:$/.test(location.protocol)) {
+    try { const r = await fetch('../model/model.json', {cache: 'no-store'}); if (r.ok) { loadModel(await r.json(), 'model.json'); loaded = true; } } catch (e) {}
+  }
+  UI.loading = false;
+  if (!loaded) setBanner('open', 'Open the model file (model/model.json in the repo) to start, or build a new model here and save it.', 'warn', [{id: 'open', label: 'Open model file'}]);
+  const d = readDraft();
+  if (d) setBanner('draft', `You have unsaved changes from ${new Date(d.savedAt).toLocaleString()}.`, 'warn', [{id: 'restore', label: 'Restore them'}, {id: 'discard', label: 'Discard'}]);
+  renderAll(true); renderSave();
+}
+init();
+
+</script>
+</body>
+</html>
